@@ -1,5 +1,23 @@
 ### Versionhistory
 
+#### Version 0.5.0:
+    1. Translation of any content type: Settings > Languages (site and network) choose the types
+       to translate - posts, pages, the types of DJS-Wallstreet-Pro Post-Types. Per type a
+       translation can be held back until it is complete (title and every text of the content);
+       until then visitors of that language are led to the main language
+    2. Posts and pages under the address of a language: translated title, address, content and
+       excerpt. Sub-pages carry the translated addresses of their parents. Lists, archives,
+       search, feeds and the navigation between posts show only what is online in the language;
+       the search looks into the translations. Links in the content lead to the language version
+    3. Categories, tags and other terms of the translated types: translated name and description
+    4. Comments per language: a comment appears only under the language version it was written
+       under; the comment count follows
+    5. "Translations" in the menu of every translated type; export and import carry all types
+       (key "type/path", tools keep their bare address) and the terms of every taxonomy
+    6. Whether a translation is online is stored at the post (title, completeness) and
+       recomputed when the settings change
+    7. Sitemap of a language: translated types and terms only, start page under the language
+
 #### Version 0.4.0:
     1. Settings for the whole network: Network Admin > Settings > Languages sets the further
        languages and the place of the language in the address for all sites. A site follows them

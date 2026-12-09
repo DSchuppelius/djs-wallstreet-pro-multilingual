@@ -35,9 +35,13 @@ add_action("network_admin_edit_" . DJS_ML_NETWORK_PAGE, function (): void {
     if (empty($input["enabled"])) {
         delete_site_option(DJS_ML_NETWORK_OPTION);
     } else {
+        // Typen werden nicht gegen die vorhandenen geprueft: Andere Seiten koennen weitere fuehren.
+        $types = array_values(array_unique(array_filter(array_map("sanitize_key", (array) ($input["types"] ?? [])))));
         update_site_option(DJS_ML_NETWORK_OPTION, [
             "mode" => ($input["mode"] ?? "") === "subdomain" ? "subdomain" : "directory",
             "languages" => array_values(array_intersect(array_keys(djs_ml_known_languages()), array_map("sanitize_key", (array) ($input["languages"] ?? [])))),
+            "types" => $types,
+            "complete" => array_values(array_intersect($types, array_map("sanitize_key", (array) ($input["complete"] ?? [])))),
         ]);
     }
     do_action("djs_ml_network_settings_saved");
@@ -50,7 +54,9 @@ function djs_ml_network_page(): void {
         return;
     }
     $network = djs_ml_network_settings();
-    $settings = $network ?? ["mode" => "directory", "languages" => []];
+    $settings = $network ?? djs_ml_settings_clean([]);
+    // Zur Auswahl stehen die Typen der Hauptseite und alle, die schon gewaehlt sind.
+    $types = array_map(static fn($type) => $type->labels->name, djs_ml_available_post_types()) + array_combine($settings["types"], $settings["types"]);
     $known = djs_ml_known_languages();
     ?>
     <div class="wrap">
@@ -77,6 +83,13 @@ function djs_ml_network_page(): void {
                         } ?>
                         <p class="description"><?php echo esc_html__("The main language of a site is its site language; if it is ticked here, that site simply skips it. A language only appears on a site where content has been translated into it.", DJS_ML_PLUGIN); ?></p>
                     </fieldset></td>
+                </tr>
+                <tr>
+                    <th scope="row"><?php echo esc_html__("Content", DJS_ML_PLUGIN); ?></th>
+                    <td>
+                        <?php djs_ml_settings_types_field("djs_ml", $types, $settings); ?>
+                        <p class="description"><?php echo esc_html__("Listed are the content types of the main site. A site skips types it does not have.", DJS_ML_PLUGIN); ?></p>
+                    </td>
                 </tr>
                 <tr>
                     <th scope="row"><?php echo esc_html__("Language in the address", DJS_ML_PLUGIN); ?></th>

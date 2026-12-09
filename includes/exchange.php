@@ -16,13 +16,13 @@ defined('ABSPATH') or die('Hm, Are you ok?');
 // Ausgabe:
 //   "@meta"   Seite, Sprache, Zeitpunkt
 //   "@texts"  Texte aus Einstellungen  { option: { feld: { "source": "", "tr": "" } } }
-//   "@areas"  Bereiche                 { kurzadresse: { "source": { "name", "desc" }, "tr": { "name", "desc" } } }
-//   je Tool   { kurzadresse: { "id", "source": { title, menu_title, text, keywords }, "tr": { title, slug, ... },
+//   "@terms"  Begriffe                 { taxonomie: { kurzadresse: { "source": { "name", "desc" }, "tr": { "name", "desc" } } } }
+//   je Beitrag { schluessel (Tool: kurzadresse, sonst "typ/pfad"): { "id", "source": { title, menu_title, text, keywords }, "tr": { title, slug, ... },
 //                              "strings": { quelltext: { "tr": "", "where": [], "check": bool, "context": "", "manual": bool } } } }
 // Eingabe (die Ausgabe laesst sich ausgefuellt wieder einlesen, die kurze Form ebenso):
 //   "@texts"  { option: { feld: text } }  oder wie ausgegeben
-//   "@areas"  { kurzadresse: { "name", "desc" } }  oder wie ausgegeben
-//   je Tool   { kurzadresse: { title, slug, menu_title, text, keywords, "strings": { quelltext: uebersetzung }, "code": {} } }
+//   "@terms"  { taxonomie: { kurzadresse: { "name", "desc" } } }  oder wie ausgegeben ("@areas": Bereiche der Toolbox)
+//   je Beitrag { schluessel: { title, slug, menu_title, text, keywords, "strings": { quelltext: uebersetzung }, "code": {} } }
 //             oder wie ausgegeben ("tr" traegt die Angaben, "strings" die Eintraege mit "tr")
 // Von Hand gepflegte Eintraege und Angaben bleiben; Texte aus Einstellungen und Namen von Bereichen
 // werden nur gefuellt, wo noch nichts steht.
@@ -43,16 +43,22 @@ function djs_ml_export(string $lang, bool $open_only = false, string $slug = "")
         }
     }
 
-    $terms = $slug === "" ? get_terms(["taxonomy" => djs_ml_tool_taxonomy(), "hide_empty" => false]) : [];
-    foreach (is_array($terms) ? $terms : [] as $term) {
-        $tr = djs_ml_term_translation($term->term_id, $lang) ?? ["name" => "", "desc" => ""];
-        if (!($open_only && $tr["name"] !== "")) {
-            $out["@areas"][$term->slug] = ["source" => ["name" => $term->name, "desc" => $term->description], "tr" => $tr];
+    foreach ($slug === "" ? djs_ml_taxonomies() : [] as $taxonomy) {
+        $terms = get_terms(["taxonomy" => $taxonomy, "hide_empty" => false]);
+        foreach (is_array($terms) ? $terms : [] as $term) {
+            $tr = djs_ml_term_translation($term->term_id, $lang) ?? ["name" => "", "desc" => ""];
+            if (!($open_only && $tr["name"] !== "")) {
+                $out["@terms"][$taxonomy][$term->slug] = ["source" => ["name" => $term->name, "desc" => $term->description], "tr" => $tr];
+            }
         }
     }
 
-    $tools = get_posts(["post_type" => djs_ml_tool_type(), "post_status" => "publish", "posts_per_page" => -1, "name" => $slug, "orderby" => "name", "order" => "ASC"]);
-    foreach ($tools as $post) {
+    $posts = get_posts(["post_type" => djs_ml_post_types() ?: ["djs-ml-none"], "post_status" => "publish", "posts_per_page" => -1, "orderby" => ["post_type" => "ASC", "name" => "ASC"], "djs_ml_all" => true]);
+    foreach ($posts as $post) {
+        $key = djs_ml_exchange_key($post);
+        if ($slug !== "" && $slug !== $key && $slug !== $post->post_name) {
+            continue;
+        }
         $raw = djs_ml_translation_raw($post->ID, $lang);
         $strings = [];
         foreach (DJS_ML_Translator::candidates($post->post_content) as $source => $info) {
@@ -66,19 +72,36 @@ function djs_ml_export(string $lang, bool $open_only = false, string $slug = "")
         if ($open_only && !$strings && $raw["title"] !== "") {
             continue;
         }
-        $out[$post->post_name] = [
+        $fields = djs_ml_exchange_fields($post);
+        $out[$key] = [
             "id" => $post->ID,
-            "source" => [
-                "title" => $post->post_title,
-                "menu_title" => (string) get_post_meta($post->ID, "_djs_tool_menu_title", true),
-                "text" => function_exists("djs_tool_summary") ? (string) djs_tool_summary($post, 160) : "",
-                "keywords" => (string) get_post_meta($post->ID, "_djs_tool_keywords", true),
-            ],
-            "tr" => array_intersect_key($raw, array_flip(["title", "slug", "menu_title", "text", "keywords"])) + ["code" => (object) $raw["code"]],
+            "type" => $post->post_type,
+            "source" => array_map(static fn($field) => (string) $field[1], $fields),
+            "tr" => array_intersect_key($raw, $fields) + ["code" => (object) $raw["code"]],
             "strings" => (object) $strings,
         ];
     }
     return $out;
+}
+
+// Schluessel eines Beitrags in der Datei: Tools mit ihrer Kurzadresse (wie seit 0.1.0), alle anderen
+// Typen als "typ/pfad" - Seiten mit dem Pfad ueber ihre Eltern.
+function djs_ml_exchange_key(WP_Post $post): string {
+    return $post->post_type === djs_ml_tool_type() ? $post->post_name : $post->post_type . "/" . ($post->post_type === "page" ? get_page_uri($post) : $post->post_name);
+}
+
+function djs_ml_exchange_post(string $key): ?WP_Post {
+    [$type, $path] = strpos($key, "/") === false ? [djs_ml_tool_type(), $key] : explode("/", $key, 2);
+    $post = djs_ml_is_translated_type($type) ? get_page_by_path($path, OBJECT, $type) : null;
+    return $post instanceof WP_Post ? $post : null;
+}
+
+// Felder wie auf der Uebersetzungsseite; ausserhalb des Backends fehlt deren Datei.
+function djs_ml_exchange_fields(WP_Post $post): array {
+    if (function_exists("djs_ml_post_fields")) {
+        return djs_ml_post_fields($post);
+    }
+    return (array) apply_filters("djs_ml_post_fields", ["title" => ["", $post->post_title, ""], "slug" => ["", $post->post_name, ""], "text" => ["", $post->post_excerpt, ""]], $post);
 }
 
 // Liest eine Datei ein. Ergebnis: ["tools" => n, "strings" => n, "areas" => n, "texts" => n, "missing" => [kurzadressen], "broken" => n]
@@ -100,19 +123,23 @@ function djs_ml_import(string $lang, array $data): array {
             djs_ml_save_option_translations($lang, $texts);
         }
     }
-    foreach ((array) ($data["@areas"] ?? []) as $slug => $entry) {
-        $names = is_array($entry) && isset($entry["tr"]) ? (array) $entry["tr"] : (array) $entry;
-        $term = get_term_by("slug", (string) $slug, djs_ml_tool_taxonomy());
-        if ($term && trim((string) ($names["name"] ?? "")) !== "" && !djs_ml_term_translation($term->term_id, $lang)) {
-            djs_ml_save_term_translation($term->term_id, $lang, ["name" => sanitize_text_field((string) $names["name"]), "desc" => sanitize_textarea_field((string) ($names["desc"] ?? ""))]);
-            $result["areas"]++;
+    // "@areas" ist die Form bis 0.3.0: die Bereiche der Toolbox
+    $groups = (array) ($data["@terms"] ?? []) + (isset($data["@areas"]) ? [djs_ml_tool_taxonomy() => (array) $data["@areas"]] : []);
+    foreach ($groups as $taxonomy => $entries) {
+        foreach (in_array($taxonomy, djs_ml_taxonomies(), true) ? (array) $entries : [] as $slug => $entry) {
+            $names = is_array($entry) && isset($entry["tr"]) ? (array) $entry["tr"] : (array) $entry;
+            $term = get_term_by("slug", (string) $slug, (string) $taxonomy);
+            if ($term && trim((string) ($names["name"] ?? "")) !== "" && !djs_ml_term_translation($term->term_id, $lang)) {
+                djs_ml_save_term_translation($term->term_id, $lang, ["name" => sanitize_text_field((string) $names["name"]), "desc" => sanitize_textarea_field((string) ($names["desc"] ?? ""))]);
+                $result["areas"]++;
+            }
         }
     }
     foreach ($data as $slug => $entry) {
         if (str_starts_with((string) $slug, "@") || !is_array($entry)) {
             continue;
         }
-        $post = get_page_by_path((string) $slug, OBJECT, djs_ml_tool_type());
+        $post = djs_ml_exchange_post((string) $slug);
         if (!$post) {
             $result["missing"][] = (string) $slug;
             continue;
