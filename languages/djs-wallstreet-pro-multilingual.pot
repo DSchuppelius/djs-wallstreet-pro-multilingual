@@ -405,6 +405,14 @@ msgid "field"
 msgstr ""
 
 #: includes/admin/translate.php
+msgid "shortcode"
+msgstr ""
+
+#: includes/admin/translate.php
+msgid "image"
+msgstr ""
+
+#: includes/admin/translate.php
 msgid "The script compares this text or uses it as a key. Check the tool after translating it."
 msgstr ""
 

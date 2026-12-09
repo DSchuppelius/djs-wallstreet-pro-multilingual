@@ -32,7 +32,8 @@ defined('ABSPATH') or die('Hm, Are you ok?');
 function djs_ml_export(string $lang, bool $open_only = false, string $slug = ""): array {
     $out = ["@meta" => ["site" => home_url("/"), "from" => djs_ml_default(), "lang" => $lang, "exported" => gmdate("c"), "open_only" => $open_only]];
 
-    foreach (djs_ml_option_texts() as $option => $group) {
+    foreach (djs_ml_option_texts() as $group) {
+        $option = $group["option"];
         $have = djs_ml_option_translations($lang, $option);
         foreach (array_keys((array) call_user_func($group["fields"])) as $key) {
             $text = djs_ml_option_source($option, (string) $key);

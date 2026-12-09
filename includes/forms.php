@@ -76,8 +76,7 @@ add_action("init", function (): void {
         "gdpr_popup_dismiss_text" => [__("Button to decline", DJS_ML_PLUGIN), "text"],
         "gdpr_popup_learnmore_text" => [__("Link to the policy", DJS_ML_PLUGIN), "text"],
     ];
-    // Zuletzt angemeldet steht oben - deshalb rueckwaerts.
-    foreach (array_reverse($fields, true) as $option => $field) {
+    foreach ($fields as $option => $field) {
         djs_ml_register_option_texts($option, __("Cookie notice", DJS_ML_PLUGIN), static fn(): array => djs_ml_option_source($option, "_") !== "" ? ["_" => $field] : []);
     }
 }, 20);
