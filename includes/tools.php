@@ -79,6 +79,20 @@ function djs_ml_tool_setting_texts(): array {
 }
 djs_ml_register_option_texts(djs_ml_tool_options(), "Toolbox", "djs_ml_tool_setting_texts");
 
+// Die Typen des Post-Types-Plugins (Slider, Leistungen, Team ...): ihre Textfelder. Alles andere
+// dort sind Schalter, Symbole und Adressen.
+add_filter("djs_ml_meta_keys", static function ($keys, $type) {
+    if (!is_string($type) || strpos($type, "wallstreet_") !== 0) {
+        return $keys;
+    }
+    return [
+        "slider_title", "slider_description", "slider_button_text",
+        "service_description_text", "service_readmore_text",
+        "portfolio_client_project_title", "portfolio_project_button_text", "portfolio_project_summary",
+        "testimonial_description_text", "designation_meta_save", "description_meta_save",
+    ];
+}, 5, 2);
+
 // ---------- Katalog-Index (Post-Types-Plugin) ----------
 
 // Der Index gilt fuer alle Sprachen und wird in der Hauptsprache gebaut - auch wenn der Aufruf,

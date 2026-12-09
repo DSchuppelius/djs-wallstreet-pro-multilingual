@@ -2,10 +2,10 @@
 
 Multilingual support for sites running the DJS-Wallstreet-Pro theme and its plugins.
 
-**Status: early version (0.6.0).** Tested on a local single site and a local multisite network, not yet used in production.
+**Status: early version (0.7.0).** Tested on a local single site and a local multisite network, not yet used in production.
 
 -   **Contributors:** DSchuppelius
--   **Version:** 0.6.0
+-   **Version:** 0.7.0
 -   **Requires Plugins:** djs-wallstreet-pro-core; for the tools DJS-Wallstreet-Pro Post-Types 1.23.0 or newer
 -   **License:** GNU General Public License v3 or later
 -   **License URI:** http://www.gnu.org/licenses/gpl.html
@@ -20,6 +20,8 @@ The content of a site stays in its main language (the site language, e.g. German
 -   **Categories, tags and other terms** of the translated types get a translated name and description.
 -   **Comments per language:** a comment belongs to the language version it was written under and appears only there.
 -   **The frame of the site:** site title and tagline, the texts of theme and plugins set in the Customizer (headings of the front page, cookie notice, footer ...), labels of menu items and the titles and texts of widgets. Menu items that point to a post or a category follow its translation by themselves; logo and search lead to the start page of the language.
+-   **Fields of the content types:** the texts a post keeps next to its content (subtitle and button of a slider, text of a service, position of a team member ...) belong to the dictionary of the post. Addresses of this site in such fields lead to the language version.
+-   **Forms of Contact Form 7:** labels, placeholders, button and messages.
 -   **Number format** follows the language: `toLocaleString("de-DE")` becomes `toLocaleString("en-US")`.
 -   **Translated title, address, summary and search terms** per tool and translated names of the areas. The tool catalog shows them in the requested language, across the sites of a network.
 -   **Texts of theme and plugins** switch to the language file of the requested language.
@@ -70,6 +72,7 @@ Texts from settings are stored per language in the option `djs_ml_texts_<languag
 
 -   **Texts from settings:** the toolbox, site title and tagline, and every text field of the Customizer that holds text. The plugin notes the text fields each time the Customizer is opened. An empty field keeps the text of the main language.
 -   **Menus:** items with a label of their own. Items without one show the translated title of their target; custom links to this site lead to the language version.
+-   **Forms:** the texts and messages of every Contact Form 7 form.
 -   **Widgets:** titles and the texts of text, HTML and block widgets. Menus and widgets share one dictionary per language - a text translated once is translated everywhere.
 
 ## Sitemaps
@@ -111,13 +114,13 @@ On import, entries edited by hand are kept, entries the file does not name stay 
 | `djs_ml_frame_text($text)`        | a single text in the requested language, from the dictionary of menus and widgets               |
 | filter `djs_ml_frame_sources`     | add texts to that dictionary (groups with `title` and `texts`)                                   |
 | filter `djs_ml_home_available`    | whether the start page exists in a language                                                     |
+| filter `djs_ml_meta_keys`         | the text fields (post meta) of a content type; without it every public field that holds text    |
 | filter `djs_ml_known_languages`   | languages offered in the settings                                                               |
 | action `djs_ml_translation_saved` | after a translation of a post was saved                                                         |
 
 ## Known gaps
 
 -   No built-in machine translation; translations are typed in or exchanged as a JSON file.
--   Meta fields of the content types (slider, team, services ...) are not translated yet.
 -   Texts of the Customizer appear for translation only after the Customizer has been opened once (the plugin learns its text fields there), and only fields of type text or textarea that store into an option or the theme settings.
 -   The search of a further language looks into the stored translations; it also finds a post by its source text.
 -   Sentences a script builds from several strings are still translated string by string.

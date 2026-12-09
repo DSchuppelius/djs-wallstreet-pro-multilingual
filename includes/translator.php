@@ -316,7 +316,8 @@ final class DJS_ML_Translator {
     }
 
     private static function has_words(string $text): bool {
-        return (bool) preg_match('~\p{L}{2,}~u', $text);
+        // Reine Kurzcodes ([contact-form-7 id="5"]) sind kein Text.
+        return preg_match('~\p{L}{2,}~u', $text) && !preg_match('~^\s*(\[/?[a-zA-Z][\w-]*(\s[^\]]*)?\]\s*)+$~', $text);
     }
 
     // Ist die Zeichenkette aus dem Script wahrscheinlich sichtbarer Text? Liefert "" (nein),

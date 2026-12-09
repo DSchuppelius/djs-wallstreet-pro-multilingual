@@ -310,7 +310,7 @@ function djs_ml_translate_page_tool(WP_Post $post, string $lang): void {
     $from = $languages[djs_ml_default()]["name"];
     $to = $languages[$lang]["name"];
     $tr = djs_ml_translation_raw($post->ID, $lang);
-    $candidates = DJS_ML_Translator::candidates($post->post_content);
+    $candidates = djs_ml_post_candidates($post);
     $stale = array_diff_key((array) $tr["strings"], $candidates);
     [$done, , $titled] = djs_ml_coverage($post, $lang);
     $online = djs_ml_translation($post->ID, $lang) !== null;
@@ -358,7 +358,7 @@ function djs_ml_translate_page_tool(WP_Post $post, string $lang): void {
         esc_html__("Show open texts only", DJS_ML_PLUGIN), esc_attr__("Filter texts …", DJS_ML_PLUGIN), esc_attr__("Filter texts …", DJS_ML_PLUGIN));
     printf('<table class="widefat striped djs-ml-table djs-ml-table--strings"><thead><tr><th style="width:42%%">%s</th><th>%s</th><th style="width:9rem">%s</th></tr></thead><tbody>',
         esc_html($from), esc_html($to), esc_html__("Found in", DJS_ML_PLUGIN));
-    $where_labels = ["html" => __("text", DJS_ML_PLUGIN), "attr" => __("attribute", DJS_ML_PLUGIN), "js" => __("script", DJS_ML_PLUGIN)];
+    $where_labels = ["html" => __("text", DJS_ML_PLUGIN), "attr" => __("attribute", DJS_ML_PLUGIN), "js" => __("script", DJS_ML_PLUGIN), "meta" => __("field", DJS_ML_PLUGIN)];
     $row = static function (string $source, string $value, string $badges, string $class): void {
         $lines = max(1, min(6, (int) ceil(mb_strlen($source) / 60)));
         // Leerzeichen am Rand sind im Script von Bedeutung - sichtbar machen.
@@ -372,6 +372,9 @@ function djs_ml_translate_page_tool(WP_Post $post, string $lang): void {
         $value = (string) ($tr["strings"][$source] ?? "");
         $class = $value === "" ? "is-open" : "";
         $badges = esc_html(implode(", ", array_map(static fn($w) => $where_labels[$w] ?? $w, $info["where"])));
+        if (in_array("meta", $info["where"], true) && $info["context"] !== "") {
+            $badges .= ' <code>' . esc_html($info["context"]) . '</code>';
+        }
         if ($info["check"]) {
             $badges .= ' <span class="dashicons dashicons-warning" style="color:#b32d2e" title="' . esc_attr__("The script compares this text or uses it as a key. Check the tool after translating it.", DJS_ML_PLUGIN) . '"></span>';
         }
