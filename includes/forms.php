@@ -63,3 +63,21 @@ add_filter("djs_ml_frame_sources", function ($groups) {
     }
     return $groups;
 });
+
+// ---------- Cookie-Hinweis des Plugins "GDPR Framework" ----------
+
+// Seine Texte liegen je in einer eigenen Option. Leere Felder zeigen den Standardtext des Plugins,
+// und der folgt der Sprache ueber dessen Sprachdatei.
+add_action("init", function (): void {
+    $fields = [
+        "gdpr_header" => [__("Heading", DJS_ML_PLUGIN), "text"],
+        "gdpr_popup_content" => [__("Message", DJS_ML_PLUGIN), "textarea"],
+        "gdpr_popup_allow_text" => [__("Button to accept", DJS_ML_PLUGIN), "text"],
+        "gdpr_popup_dismiss_text" => [__("Button to decline", DJS_ML_PLUGIN), "text"],
+        "gdpr_popup_learnmore_text" => [__("Link to the policy", DJS_ML_PLUGIN), "text"],
+    ];
+    // Zuletzt angemeldet steht oben - deshalb rueckwaerts.
+    foreach (array_reverse($fields, true) as $option => $field) {
+        djs_ml_register_option_texts($option, __("Cookie notice", DJS_ML_PLUGIN), static fn(): array => djs_ml_option_source($option, "_") !== "" ? ["_" => $field] : []);
+    }
+}, 20);

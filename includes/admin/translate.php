@@ -502,20 +502,21 @@ function djs_ml_translate_page_texts(string $lang): void {
     echo '<form method="post" action="' . esc_url(admin_url("admin-post.php")) . '">';
     wp_nonce_field("djs_ml_save_texts_" . $lang);
     printf('<input type="hidden" name="action" value="djs_ml_save_texts"><input type="hidden" name="lang" value="%s">', esc_attr($lang));
+    // Optionen mit gleichem Titel bilden einen Kasten (Titel und Untertitel der Website, Texte des Cookie-Hinweises).
+    $boxes = [];
     foreach (djs_ml_option_texts() as $option => $group) {
-        // Die Quelle ist die Option, wie sie gespeichert ist - im Backend greift die Uebersetzung nicht.
-        $have = djs_ml_option_translations($lang, $option);
-        $fields = (array) call_user_func($group["fields"]);
-        if (!$fields) {
-            continue;
+        foreach ((array) call_user_func($group["fields"]) as $key => $field) {
+            $boxes[(string) $group["title"]][] = [$option, (string) $key, $field];
         }
+    }
+    foreach ($boxes as $title => $rows) {
         printf('<div class="djs-ml-box"><h2>%s</h2><div class="djs-ml-box__body"><table class="djs-ml-pairs"><thead><tr><th></th><th>%s</th><th>%s</th></tr></thead><tbody>',
-            esc_html($group["title"]), esc_html($languages[djs_ml_default()]["name"]), esc_html($languages[$lang]["name"]));
-        foreach ($fields as $key => $field) {
+            esc_html($title), esc_html($languages[djs_ml_default()]["name"]), esc_html($languages[$lang]["name"]));
+        foreach ($rows as [$option, $key, $field]) {
             $id = "djs-ml-" . sanitize_html_class($option . "-" . $key);
             $name = sprintf("texts[%s][%s]", $option, $key);
-            $value = (string) ($have[$key] ?? "");
-            $original = djs_ml_option_source($option, (string) $key);
+            $value = (string) (djs_ml_option_translations($lang, $option)[$key] ?? "");
+            $original = djs_ml_option_source($option, $key);
             printf('<tr><th scope="row"><label for="%s">%s</label></th><td class="djs-ml-source">%s</td><td>', esc_attr($id), esc_html($field[0]),
                 $original !== "" ? esc_html($original) : '<span class="djs-ml-empty">' . esc_html__("empty (default text)", DJS_ML_PLUGIN) . '</span>');
             if (($field[1] ?? "text") === "textarea") {
