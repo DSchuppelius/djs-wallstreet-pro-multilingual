@@ -262,3 +262,17 @@ function djs_ml_tools_index_drop(): void {
 }
 add_action("update_option_" . DJS_ML_OPTION, "djs_ml_tools_index_drop");
 add_action("add_option_" . DJS_ML_OPTION, "djs_ml_tools_index_drop");
+
+// Einstellungen des Netzwerks geaendert: der Index jeder Seite.
+function djs_ml_tools_index_drop_all(): void {
+    if (!function_exists("djs_tools_index_key")) {
+        return;
+    }
+    foreach (get_sites(["fields" => "ids", "number" => 0]) as $blog_id) {
+        delete_site_option(djs_tools_index_key((int) $blog_id));
+    }
+    if (defined("DJS_TOOLS_NETWORK_CACHE")) {
+        delete_site_transient(DJS_TOOLS_NETWORK_CACHE);
+    }
+}
+add_action("djs_ml_network_settings_saved", "djs_ml_tools_index_drop_all");

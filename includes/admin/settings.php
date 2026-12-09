@@ -10,7 +10,8 @@
 defined('ABSPATH') or die('Hm, Are you ok?');
 
 // Einstellungen > Sprachen: welche Sprachen diese Seite neben ihrer Hauptsprache fuehrt und wo
-// die Sprache in der Adresse steht. Je Seite des Netzwerks eigene Einstellungen.
+// die Sprache in der Adresse steht. In einem Netzwerk folgt die Seite den Einstellungen des
+// Netzwerks (admin/network.php), solange sie keine eigenen fuehrt.
 
 const DJS_ML_SETTINGS_PAGE = "djs-ml-settings";
 
@@ -30,9 +31,16 @@ add_action("admin_init", function (): void {
 
 function djs_ml_settings_sanitize($input): array {
     $input = is_array($input) ? $input : [];
+    // Folgt die Seite dem Netzwerk, sendet das Formular die gesperrten Felder nicht - die eigenen
+    // Angaben bleiben fuer spaeter stehen.
+    $own = djs_ml_network_settings() === null || !empty($input["own"]);
+    if (!$own) {
+        return ["own" => false] + djs_ml_settings_clean(get_option(DJS_ML_OPTION, []));
+    }
     $default = strtolower(substr(djs_ml_site_locale(), 0, 2));
     $languages = array_values(array_intersect(array_keys(djs_ml_known_languages()), array_map("sanitize_key", (array) ($input["languages"] ?? []))));
     return [
+        "own" => true,
         "mode" => ($input["mode"] ?? "") === "subdomain" ? "subdomain" : "directory",
         "languages" => array_values(array_diff($languages, [$default])),
     ];
@@ -47,7 +55,10 @@ function djs_ml_settings_page(): void {
     if (!current_user_can("manage_options")) {
         return;
     }
-    $settings = djs_ml_settings();
+    // Die Felder zeigen die eigenen Angaben der Seite; ob sie gelten, sagt die erste Zeile.
+    $network = djs_ml_network_settings();
+    $from_network = djs_ml_settings_source() === "network";
+    $settings = $network !== null && $from_network && !get_option(DJS_ML_OPTION) ? $network : djs_ml_settings_clean(get_option(DJS_ML_OPTION, []));
     $known = djs_ml_known_languages();
     $default = djs_ml_default();
     $home = djs_ml_state()["home"];
@@ -59,6 +70,22 @@ function djs_ml_settings_page(): void {
         <form method="post" action="options.php">
             <?php settings_fields(DJS_ML_SETTINGS_PAGE); ?>
             <table class="form-table" role="presentation"><tbody>
+                <?php if ($network !== null) {
+                    $names = array_map(static fn($code) => $known[$code]["name"] ?? $code, array_diff($network["languages"], [$default]));
+                    /* translators: 1: list of languages, 2: "directory" or "subdomain" */
+                    $summary = sprintf(__('Further languages: %1$s. Language in the address: %2$s.', DJS_ML_PLUGIN), $names ? implode(", ", $names) : "–", $network["mode"] === "subdomain" ? __("Subdomain", DJS_ML_PLUGIN) : __("Directory", DJS_ML_PLUGIN)); ?>
+                <tr>
+                    <th scope="row"><?php echo esc_html__("Settings", DJS_ML_PLUGIN); ?></th>
+                    <td><fieldset>
+                        <p><label><input type="radio" name="<?php echo esc_attr(DJS_ML_OPTION); ?>[own]" value="0"<?php checked($from_network); ?>> <?php echo esc_html__("As set for the network", DJS_ML_PLUGIN); ?></label></p>
+                        <p class="description" style="margin-left:1.6rem"><?php echo esc_html($summary); ?>
+                            <?php if (current_user_can("manage_network_options")) {
+                                printf(' <a href="%s">%s</a>', esc_url(network_admin_url("settings.php?page=djs-ml-network")), esc_html__("Change in the network administration", DJS_ML_PLUGIN));
+                            } ?></p>
+                        <p><label><input type="radio" name="<?php echo esc_attr(DJS_ML_OPTION); ?>[own]" value="1"<?php checked(!$from_network); ?>> <?php echo esc_html__("Own settings for this site", DJS_ML_PLUGIN); ?></label></p>
+                    </fieldset></td>
+                </tr>
+                <?php } ?>
                 <tr>
                     <th scope="row"><?php echo esc_html__("Main language", DJS_ML_PLUGIN); ?></th>
                     <td>
@@ -68,7 +95,7 @@ function djs_ml_settings_page(): void {
                 </tr>
                 <tr>
                     <th scope="row"><?php echo esc_html__("Further languages", DJS_ML_PLUGIN); ?></th>
-                    <td><fieldset>
+                    <td><fieldset class="djs-ml-own">
                         <?php foreach ($known as $code => $language) {
                             if ($code === $default) {
                                 continue;
@@ -81,7 +108,7 @@ function djs_ml_settings_page(): void {
                 </tr>
                 <tr>
                     <th scope="row"><?php echo esc_html__("Language in the address", DJS_ML_PLUGIN); ?></th>
-                    <td><fieldset>
+                    <td><fieldset class="djs-ml-own">
                         <?php
                         $modes = [
                             "directory" => [__("Directory", DJS_ML_PLUGIN), untrailingslashit($home) . "/" . $sample . "/…"],
@@ -104,6 +131,19 @@ function djs_ml_settings_page(): void {
             </tbody></table>
             <?php submit_button(); ?>
         </form>
+        <?php if ($network !== null) { ?>
+        <script>
+        (function () {
+            var radios = document.querySelectorAll('input[name="<?php echo esc_js(DJS_ML_OPTION); ?>[own]"]');
+            function update() {
+                var own = document.querySelector('input[name="<?php echo esc_js(DJS_ML_OPTION); ?>[own]"]:checked').value === "1";
+                document.querySelectorAll("fieldset.djs-ml-own").forEach(function (set) { set.disabled = !own; set.style.opacity = own ? "" : "0.55"; });
+            }
+            radios.forEach(function (radio) { radio.addEventListener("change", update); });
+            update();
+        })();
+        </script>
+        <?php } ?>
     </div>
     <?php
 }

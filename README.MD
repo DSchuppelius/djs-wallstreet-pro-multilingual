@@ -2,10 +2,10 @@
 
 Multilingual support for sites running the DJS-Wallstreet-Pro theme and its plugins.
 
-**Status: early version (0.3.0).** Tested on a local single site and a local multisite network, not yet used in production.
+**Status: early version (0.4.0).** Tested on a local single site and a local multisite network, not yet used in production.
 
 -   **Contributors:** DSchuppelius
--   **Version:** 0.3.0
+-   **Version:** 0.4.0
 -   **Requires Plugins:** djs-wallstreet-pro-core; for the tools DJS-Wallstreet-Pro Post-Types 1.23.0 or newer
 -   **License:** GNU General Public License v3 or later
 -   **License URI:** http://www.gnu.org/licenses/gpl.html
@@ -27,6 +27,8 @@ The content of a site stays in its main language (the site language, e.g. German
 ## Settings
 
 *Settings > Languages* (per site): the further languages and the place of the language in the address.
+
+In a multisite network the same settings can be made once for all sites: *Network Admin > Settings > Languages*. A site follows them until it chooses *Own settings for this site* on its own page. The page of the network lists every site with its main language, its languages and where its settings come from. The main language always stays the site language of each site.
 
 *Toolbox > Translations*: state of all tools; one page per tool and language with title, address, summary, search terms and every text of the content. The areas of the toolbox get their translated name on their own edit screen. The button *Texts from the settings* on the same page opens the texts of the toolbox settings (administrators).
 
