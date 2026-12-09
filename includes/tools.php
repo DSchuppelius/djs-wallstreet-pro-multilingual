@@ -85,6 +85,20 @@ add_filter("djs_ml_alternates", function (array $alternates, string $request_url
     return $alternates;
 }, 10, 2);
 
+// Einstieg einer Sprache, solange nur die Tools uebersetzt sind: die Toolbox - sofern dort
+// mindestens ein Tool in dieser Sprache steht.
+add_filter("djs_ml_language_home", function ($url, $lang) {
+    if ($url !== "" || !is_string($lang) || !function_exists("djs_tools_site_index") || !function_exists("djs_tool_archive_url")) {
+        return $url;
+    }
+    foreach (djs_tools_site_index() as $tool) {
+        if (isset($tool["i18n"][$lang])) {
+            return djs_ml_url((string) djs_ml_neutral(static fn() => djs_tool_archive_url()), $lang);
+        }
+    }
+    return $url;
+}, 10, 2);
+
 // Inhalt: vor Bloecken und Kurzcodes, auf dem gespeicherten Text.
 add_filter("the_content", function ($content) {
     if (djs_ml_is_default() || !is_string($content) || get_post_type() !== djs_ml_tool_type()) {

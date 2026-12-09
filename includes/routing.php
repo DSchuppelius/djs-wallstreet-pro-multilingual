@@ -90,6 +90,11 @@ function djs_ml_swap_host(string $url, string $lang): string {
     return $from === "" ? $url : (string) preg_replace('~^(https?://)' . preg_quote($from, "~") . '(?=[:/?#]|$)~i', '${1}' . $to, $url);
 }
 
+function djs_ml_is_background_request(string $uri): bool {
+    $path = (string) strtok($uri, "?");
+    return str_contains($path, "/" . rest_get_url_prefix() . "/") || str_ends_with($path, "/admin-ajax.php") || isset($_GET["rest_route"]);
+}
+
 // Sprache frueh aus der Anfrage lesen - vor dem Theme und bevor WordPress die Adresse aufloest.
 function djs_ml_detect(): void {
     $home = untrailingslashit((string) get_option("home"));
@@ -122,6 +127,10 @@ function djs_ml_detect(): void {
                 return $dirs;
             }, 20);
         }
+    } elseif (djs_ml_is_background_request($uri)) {
+        // Abfragen im Hintergrund (REST, AJAX) haben eine feste Adresse - die Seite gibt ihre Sprache mit.
+        $code = sanitize_key($_GET["djs_lang"] ?? "");
+        $lang = isset(djs_ml_extra_languages()[$code]) ? $code : "";
     } elseif (!is_admin()) {
         foreach (array_keys(djs_ml_extra_languages()) as $code) {
             $prefix = $home_path . "/" . $code;
@@ -154,6 +163,17 @@ function djs_ml_locale($locale) {
 add_filter("locale", "djs_ml_locale", 20);
 add_filter("determine_locale", "djs_ml_locale", 20);
 
+// Verzeichnis: Abfragen im Hintergrund nehmen die Sprache als Parameter mit (auf einer Subdomain
+// tragen sie sie in der Domain).
+function djs_ml_background_url($url) {
+    if (djs_ml_is_default() || djs_ml_mode() !== "directory" || !is_string($url)) {
+        return $url;
+    }
+    return add_query_arg("djs_lang", djs_ml_current(), $url);
+}
+add_filter("rest_url", "djs_ml_background_url", 20);
+add_filter("admin_url", static fn($url, $path) => is_string($path) && str_starts_with($path, "admin-ajax.php") ? djs_ml_background_url($url) : $url, 20, 2);
+
 // Die Adresse traegt die Sprache - WordPress soll sie nicht "berichtigen".
 add_filter("redirect_canonical", static fn($url) => djs_ml_is_default() ? $url : false, 20);
 
@@ -177,19 +197,24 @@ function djs_ml_alternates(): array {
     return $alternates;
 }
 
-// Fuer den Sprachumschalter: alle Sprachen der Seite mit Adresse. Sprachen ohne Fassung der
-// aktuellen Ansicht fuehren zur Startadresse ihrer Sprache ("available" => false).
+// Fuer den Sprachumschalter: alle Sprachen der Seite mit der Adresse der aktuellen Ansicht.
+// Gibt es die Ansicht in einer Sprache nicht ("available" => false), fuehrt der Eintrag zum
+// Einstieg dieser Sprache (Filter djs_ml_language_home, z. B. die Toolbox); ohne Einstieg ist
+// "url" leer. Leeres Ergebnis: Die Seite fuehrt nur eine Sprache.
 function djs_ml_switcher(): array {
     $alternates = djs_ml_alternates();
+    $default = djs_ml_default();
     $items = [];
     foreach (djs_ml_languages() as $code => $language) {
+        $available = isset($alternates[$code]) || $code === $default;
+        $url = $alternates[$code] ?? ($code === $default ? djs_ml_request_url() : (string) apply_filters("djs_ml_language_home", "", $code));
         $items[$code] = [
             "code" => $code,
             "name" => $language["name"],
             "tag" => $language["tag"],
-            "url" => $alternates[$code] ?? ($code === djs_ml_default() ? djs_ml_request_url() : ""),
+            "url" => $url,
             "current" => $code === djs_ml_current(),
-            "available" => isset($alternates[$code]) || $code === djs_ml_default(),
+            "available" => $available,
         ];
     }
     return count($items) > 1 ? $items : [];

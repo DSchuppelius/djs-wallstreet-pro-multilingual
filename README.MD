@@ -64,12 +64,12 @@ WordPress looks up the site by its domain before plugins are loaded. For `en.exa
 | `djs_ml_switcher()`               | all languages with the address of the current view - the base for a language switcher           |
 | `djs_ml_neutral($callback)`       | run something as if the main language had been requested                                        |
 | filter `djs_ml_alternates`        | a part that translates content reports the language versions of the current view               |
+| filter `djs_ml_language_home`     | where a language starts when the current view has no version in it (the toolbox by default)     |
 | filter `djs_ml_known_languages`   | languages offered in the settings                                                               |
 | action `djs_ml_translation_saved` | after a translation of a post was saved                                                         |
 
 ## Known gaps
 
--   The theme does not show a language switcher yet.
 -   No built-in machine translation; translations are imported from JSON or typed in.
 -   Text split by inline markup (`<strong>`) is translated in fragments.
 -   Titles and introductions set in the toolbox settings are not translated.

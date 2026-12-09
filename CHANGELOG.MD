@@ -12,6 +12,12 @@
        checked before saving
     6. Permalinks of translated tools carry the language everywhere (canonical, structured data)
     7. Subdomains: stylesheets, scripts and fonts are served from the language subdomain
+    8. Language switcher: djs_ml_switcher() lists the languages of the site with the address of the
+       current view; a view without a version leads to the toolbox of that language (filter
+       djs_ml_language_home). The theme DJS-Wallstreet-Pro shows the switcher from 3.40.0
+    9. Directory mode: requests in the background (REST, admin-ajax.php) carry the language as
+       parameter djs_lang, so that search suggestions and the tool menu answer in the language
+       of the page
 
 #### Version 0.1.0:
     1. Prototype
