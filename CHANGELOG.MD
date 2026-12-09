@@ -1,5 +1,12 @@
 ### Versionhistory
 
+#### Version 0.3.0:
+    1. Export and import in the backend (Toolbox > Translations): one JSON file per site and
+       language with the texts of all tools, the areas and the texts from the settings; with
+       "open texts only" just what is still missing. The import keeps entries edited by hand and
+       skips translations whose numbered marks do not match the source
+    2. bin/extract.php and bin/import.php use the same format
+
 #### Version 0.2.0:
     1. Structure of the DJS-Wallstreet-Pro plugins (DJS_Base), German language file
     2. Settings > Languages: further languages and the place of the language in the address,

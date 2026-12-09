@@ -1,9 +1,7 @@
 <?php
 // Uebersetzungen aus einer JSON-Datei einlesen (Kommandozeile). Von Hand gepflegte Eintraege bleiben.
 // Aufruf: php import.php <wordpress-verzeichnis> <sprache> <datei.json> [domain-der-seite]
-// Datei: { "<kurzadresse des tools>": { "title": "", "slug": "", "menu_title": "", "text": "", "keywords": "",
-//                                        "strings": { "<quelltext>": "<uebersetzung>" }, "code": { "<quellcode>": "<ersatz>" } },
-//          "@areas": { "<kurzadresse des bereichs>": { "name": "", "desc": "" } } }
+// Datei: wie der Export im Backend oder die kurze Form - siehe includes/exchange.php.
 if (PHP_SAPI !== "cli") {
     exit(1);
 }
@@ -25,31 +23,12 @@ if (!is_array($data)) {
     fwrite(STDERR, "JSON nicht lesbar: " . json_last_error_msg() . "\n");
     exit(1);
 }
-foreach ($data as $slug => $tr) {
-    if ($slug === "@areas") {
-        foreach ((array) $tr as $area => $names) {
-            $term = get_term_by("slug", $area, djs_ml_tool_taxonomy());
-            if ($term) {
-                djs_ml_save_term_translation($term->term_id, $lang, (array) $names);
-                echo "Bereich $area: " . ($names["name"] ?? "") . "\n";
-            } else {
-                echo "Bereich $area: nicht gefunden\n";
-            }
-        }
-        continue;
-    }
-    $post = get_page_by_path($slug, OBJECT, djs_ml_tool_type());
-    if (!$post) {
-        echo "$slug: nicht gefunden\n";
-        continue;
-    }
-    djs_ml_import_translation($post->ID, $lang, (array) $tr);
-    [$done, $total] = djs_ml_coverage_cli($post, $lang);
-    echo "$slug: $done von $total Texten uebersetzt\n";
+$result = djs_ml_import($lang, $data);
+printf("%d Tools mit %d Texten, %d Bereiche, %d Texte aus den Einstellungen eingelesen.\n", $result["tools"], $result["strings"], $result["areas"], $result["texts"]);
+if ($result["broken"]) {
+    printf("%d Texte uebersprungen: Die nummerierten Marken passen nicht zur Quelle.\n", $result["broken"]);
+}
+if ($result["missing"]) {
+    echo "Nicht gefunden: " . implode(", ", $result["missing"]) . "\n";
 }
 // Der Katalog-Index wird am Ende des Aufrufs neu gebaut (shutdown).
-
-function djs_ml_coverage_cli(WP_Post $post, string $lang): array {
-    $all = DJS_ML_Translator::candidates($post->post_content);
-    return [count(array_intersect_key($all, djs_ml_translation_raw($post->ID, $lang)["strings"])), count($all)];
-}

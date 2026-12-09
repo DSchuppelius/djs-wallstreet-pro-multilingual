@@ -231,6 +231,46 @@ msgid "Save translation"
 msgstr "Übersetzung speichern"
 
 #: includes/admin/translate.php
+msgid "The file could not be read: it is not valid JSON."
+msgstr "Die Datei ließ sich nicht lesen: Sie ist kein gültiges JSON."
+
+#: includes/admin/translate.php
+msgid "Imported: %1$d tools with %2$d texts, %3$d areas, %4$d texts from the settings."
+msgstr "Eingelesen: %1$d Tools mit %2$d Texten, %3$d Bereiche, %4$d Texte aus den Einstellungen."
+
+#: includes/admin/translate.php
+msgid "Skipped because the numbered marks do not match the source: %d."
+msgstr "Übersprungen, weil die nummerierten Marken nicht zur Quelle passen: %d."
+
+#: includes/admin/translate.php
+msgid "Not found on this site: %s."
+msgstr "Auf dieser Website nicht gefunden: %s."
+
+#: includes/admin/translate.php
+msgid "Export and import"
+msgstr "Export und Import"
+
+#: includes/admin/translate.php
+msgid "The export holds everything that can be translated on this site as one JSON file: the texts of all published tools, the areas and the texts from the settings. Fill in the fields \"tr\" and import the file again. Entries edited by hand are kept; names of areas and texts from the settings are only filled where nothing is set yet."
+msgstr "Der Export enthält alles Übersetzbare dieser Website als eine JSON-Datei: die Texte aller veröffentlichten Tools, die Bereiche und die Texte aus den Einstellungen. Fülle die Felder „tr“ aus und lies die Datei wieder ein. Von Hand bearbeitete Einträge bleiben; Namen von Bereichen und Texte aus den Einstellungen werden nur gefüllt, wo noch nichts steht."
+
+#: includes/admin/translate.php
+msgid "open texts only"
+msgstr "nur offene Texte"
+
+#: includes/admin/translate.php
+msgid "Export"
+msgstr "Export"
+
+#: includes/admin/translate.php
+msgid "Import"
+msgstr "Import"
+
+#: includes/admin/translate.php
+msgid "Largest file this server accepts: %s."
+msgstr "Größte Datei, die dieser Server annimmt: %s."
+
+#: includes/admin/translate.php
 msgid "An empty field keeps the text of the main language. Fields that are empty in the settings show the default text of the plugin, which follows the language by itself."
 msgstr "Ein leeres Feld behält den Text der Hauptsprache. Felder, die in den Einstellungen leer sind, zeigen den Standardtext des Plugins – er folgt der Sprache von selbst."
 

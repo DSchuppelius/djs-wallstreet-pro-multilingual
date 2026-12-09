@@ -229,6 +229,46 @@ msgid "Save translation"
 msgstr ""
 
 #: includes/admin/translate.php
+msgid "The file could not be read: it is not valid JSON."
+msgstr ""
+
+#: includes/admin/translate.php
+msgid "Imported: %1$d tools with %2$d texts, %3$d areas, %4$d texts from the settings."
+msgstr ""
+
+#: includes/admin/translate.php
+msgid "Skipped because the numbered marks do not match the source: %d."
+msgstr ""
+
+#: includes/admin/translate.php
+msgid "Not found on this site: %s."
+msgstr ""
+
+#: includes/admin/translate.php
+msgid "Export and import"
+msgstr ""
+
+#: includes/admin/translate.php
+msgid "The export holds everything that can be translated on this site as one JSON file: the texts of all published tools, the areas and the texts from the settings. Fill in the fields \"tr\" and import the file again. Entries edited by hand are kept; names of areas and texts from the settings are only filled where nothing is set yet."
+msgstr ""
+
+#: includes/admin/translate.php
+msgid "open texts only"
+msgstr ""
+
+#: includes/admin/translate.php
+msgid "Export"
+msgstr ""
+
+#: includes/admin/translate.php
+msgid "Import"
+msgstr ""
+
+#: includes/admin/translate.php
+msgid "Largest file this server accepts: %s."
+msgstr ""
+
+#: includes/admin/translate.php
 msgid "An empty field keeps the text of the main language. Fields that are empty in the settings show the default text of the plugin, which follows the language by itself."
 msgstr ""
 

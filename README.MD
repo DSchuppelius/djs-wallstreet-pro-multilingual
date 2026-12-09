@@ -2,10 +2,10 @@
 
 Multilingual support for sites running the DJS-Wallstreet-Pro theme and its plugins.
 
-**Status: early version (0.2.0).** Tested on a local single site and a local multisite network, not yet used in production.
+**Status: early version (0.3.0).** Tested on a local single site and a local multisite network, not yet used in production.
 
 -   **Contributors:** DSchuppelius
--   **Version:** 0.2.0
+-   **Version:** 0.3.0
 -   **Requires Plugins:** djs-wallstreet-pro-core; for the tools DJS-Wallstreet-Pro Post-Types 1.23.0 or newer
 -   **License:** GNU General Public License v3 or later
 -   **License URI:** http://www.gnu.org/licenses/gpl.html
@@ -66,9 +66,15 @@ The sitemap of WordPress is served per language: `example.org/en/wp-sitemap.xml`
 
 WordPress looks up the site by its domain before plugins are loaded. For `en.example.org` to reach the site `example.org`, copy `dropin/sunrise.php` to `wp-content/sunrise.php` (or merge it into an existing one) and add `define('SUNRISE', true);` to `wp-config.php`. DNS and the TLS certificate must cover the language subdomains.
 
+## Export and import
+
+*Toolbox > Translations > Export and import* (administrators) writes everything that can be translated on a site into one JSON file - the texts of all published tools with their current translation, the areas and the texts from the settings - and reads a filled file back in. With *open texts only* the file holds just what is still missing. Fill in the fields `tr`; `where`, `check` and `context` tell where a text comes from, and a text with `check: true` is compared or used as a key by its script, so the tool should be tested after translating it.
+
+On import, entries edited by hand are kept, entries the file does not name stay as they are, and translations whose numbered marks do not match the source are skipped. Names of areas and texts from the settings are only filled where nothing is set yet. The format is described in `includes/exchange.php`.
+
 ## Command line
 
--   `php bin/extract.php <wordpress-dir> [slug] [domain]` prints the translatable texts of the tools as JSON.
+-   `php bin/extract.php <wordpress-dir> [slug] [domain] [language]` prints the same export as the backend.
 -   `php bin/import.php <wordpress-dir> <language> <file.json> [domain]` reads translations; entries edited by hand are kept.
 
 ## For developers
@@ -90,6 +96,6 @@ WordPress looks up the site by its domain before plugins are loaded. For `en.exa
 
 ## Known gaps
 
--   No built-in machine translation; translations are imported from JSON or typed in.
+-   No built-in machine translation; translations are typed in or exchanged as a JSON file.
 -   Sentences a script builds from several strings are still translated string by string.
 -   The sitemap of a further language does not list the overview of the toolbox itself (WordPress leaves archives out in every language); sitemaps of other plugins know nothing about languages.

@@ -135,6 +135,9 @@ function djs_ml_translate_page_list(string $lang): void {
             /* translators: %d: number of translated texts */
             esc_html(sprintf(__("Titles and introductions of the toolbox, notice below the tools - %d translated.", DJS_ML_PLUGIN), $done)));
     }
+    if (current_user_can("manage_options")) {
+        djs_ml_translate_exchange_box($lang);
+    }
     printf('<table class="widefat striped" style="margin-top:1rem"><thead><tr><th>%s</th><th>%s</th><th>%s</th></tr></thead><tbody>',
         esc_html__("Tool", DJS_ML_PLUGIN), esc_html(sprintf(/* translators: %s: name of a language */ __("Title (%s)", DJS_ML_PLUGIN), $languages[$lang]["name"])), esc_html__("Texts", DJS_ML_PLUGIN));
     $tools = get_posts(["post_type" => djs_ml_tool_type(), "post_status" => ["publish", "future", "draft", "pending", "private"], "posts_per_page" => -1, "orderby" => "title", "order" => "ASC"]);
@@ -277,6 +280,73 @@ function djs_ml_translate_page_tool(WP_Post $post, string $lang): void {
     </script>
     <?php
 }
+
+// ---------- Export und Import ----------
+
+function djs_ml_translate_exchange_box(string $lang): void {
+    $result = get_transient("djs_ml_import_" . get_current_user_id());
+    if (is_array($result) && !empty($_GET["imported"])) {
+        delete_transient("djs_ml_import_" . get_current_user_id());
+        if (!empty($result["error"])) {
+            echo '<div class="notice notice-error"><p>' . esc_html__("The file could not be read: it is not valid JSON.", DJS_ML_PLUGIN) . '</p></div>';
+        } else {
+            /* translators: 1: number of tools, 2: number of texts, 3: number of areas, 4: number of texts from the settings */
+            $message = sprintf(__('Imported: %1$d tools with %2$d texts, %3$d areas, %4$d texts from the settings.', DJS_ML_PLUGIN), $result["tools"], $result["strings"], $result["areas"], $result["texts"]);
+            if ($result["broken"]) {
+                /* translators: %d: number of texts */
+                $message .= " " . sprintf(__("Skipped because the numbered marks do not match the source: %d.", DJS_ML_PLUGIN), $result["broken"]);
+            }
+            if ($result["missing"]) {
+                /* translators: %s: list of addresses */
+                $message .= " " . sprintf(__("Not found on this site: %s.", DJS_ML_PLUGIN), implode(", ", array_slice($result["missing"], 0, 20)) . (count($result["missing"]) > 20 ? " …" : ""));
+            }
+            echo '<div class="notice notice-success is-dismissible"><p>' . esc_html($message) . '</p></div>';
+        }
+    }
+    echo '<details class="djs-ml__exchange" style="margin:1rem 0"><summary style="cursor:pointer"><strong>' . esc_html__("Export and import", DJS_ML_PLUGIN) . '</strong></summary>';
+    echo '<p class="description">' . esc_html__("The export holds everything that can be translated on this site as one JSON file: the texts of all published tools, the areas and the texts from the settings. Fill in the fields \"tr\" and import the file again. Entries edited by hand are kept; names of areas and texts from the settings are only filled where nothing is set yet.", DJS_ML_PLUGIN) . '</p>';
+    echo '<form method="post" action="' . esc_url(admin_url("admin-post.php")) . '" style="margin-bottom:1rem">';
+    wp_nonce_field("djs_ml_export_" . $lang);
+    printf('<input type="hidden" name="action" value="djs_ml_export"><input type="hidden" name="lang" value="%s"><label><input type="checkbox" name="open_only" value="1" checked> %s</label> ', esc_attr($lang), esc_html__("open texts only", DJS_ML_PLUGIN));
+    submit_button(__("Export", DJS_ML_PLUGIN), "secondary", "submit", false);
+    echo '</form><form method="post" enctype="multipart/form-data" action="' . esc_url(admin_url("admin-post.php")) . '">';
+    wp_nonce_field("djs_ml_import_" . $lang);
+    printf('<input type="hidden" name="action" value="djs_ml_import"><input type="hidden" name="lang" value="%s"><input type="file" name="file" accept=".json,application/json" required> ', esc_attr($lang));
+    submit_button(__("Import", DJS_ML_PLUGIN), "secondary", "submit", false);
+    /* translators: %s: file size, e.g. "64 MB" */
+    printf(' <span class="description">%s</span>', esc_html(sprintf(__("Largest file this server accepts: %s.", DJS_ML_PLUGIN), size_format(wp_max_upload_size()))));
+    echo '</form></details>';
+}
+
+function djs_ml_exchange_lang(string $action): string {
+    $lang = sanitize_key($_POST["lang"] ?? "");
+    if (!isset(djs_ml_extra_languages()[$lang]) || !current_user_can("manage_options")) {
+        wp_die(esc_html__("You are not allowed to edit this translation.", DJS_ML_PLUGIN));
+    }
+    check_admin_referer($action . "_" . $lang);
+    return $lang;
+}
+
+add_action("admin_post_djs_ml_export", function (): void {
+    $lang = djs_ml_exchange_lang("djs_ml_export");
+    wp_raise_memory_limit("admin");
+    $json = wp_json_encode(djs_ml_export($lang, !empty($_POST["open_only"])), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_PRETTY_PRINT);
+    nocache_headers();
+    header("Content-Type: application/json; charset=utf-8");
+    header('Content-Disposition: attachment; filename="' . sanitize_file_name(wp_parse_url(home_url(), PHP_URL_HOST) . "-" . $lang . "-" . gmdate("Ymd-Hi") . ".json") . '"');
+    echo $json;
+    exit;
+});
+
+add_action("admin_post_djs_ml_import", function (): void {
+    $lang = djs_ml_exchange_lang("djs_ml_import");
+    wp_raise_memory_limit("admin");
+    $file = $_FILES["file"]["tmp_name"] ?? "";
+    $data = is_string($file) && is_uploaded_file($file) ? json_decode((string) file_get_contents($file), true) : null;
+    set_transient("djs_ml_import_" . get_current_user_id(), is_array($data) ? djs_ml_import($lang, $data) : ["error" => true], 300);
+    wp_safe_redirect(add_query_arg("imported", 1, djs_ml_translate_url($lang)));
+    exit;
+});
 
 // ---------- Texte aus Einstellungen ----------
 
