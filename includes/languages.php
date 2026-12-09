@@ -32,13 +32,32 @@ function djs_ml_known_languages(): array {
     return $known;
 }
 
-function djs_ml_settings(): array {
-    $settings = get_option(DJS_ML_OPTION, []);
+function djs_ml_settings_clean($settings): array {
     $settings = is_array($settings) ? $settings : [];
     return [
         "mode" => ($settings["mode"] ?? "") === "subdomain" ? "subdomain" : "directory",
         "languages" => array_values(array_filter(array_map("strval", (array) ($settings["languages"] ?? [])))),
     ];
+}
+
+// Einstellungen des Netzwerks oder null: nicht im Netzwerk oder dort nichts festgelegt.
+function djs_ml_network_settings(): ?array {
+    if (!is_multisite()) {
+        return null;
+    }
+    $settings = get_site_option(DJS_ML_NETWORK_OPTION, null);
+    return is_array($settings) ? djs_ml_settings_clean($settings) : null;
+}
+
+// Woher diese Seite ihre Einstellungen nimmt: "network" - solange das Netzwerk welche festlegt und
+// die Seite nicht ausdruecklich eigene fuehrt ("own") - oder "site".
+function djs_ml_settings_source(): string {
+    $own = get_option(DJS_ML_OPTION, []);
+    return djs_ml_network_settings() !== null && empty($own["own"]) ? "network" : "site";
+}
+
+function djs_ml_settings(): array {
+    return djs_ml_settings_source() === "network" ? (array) djs_ml_network_settings() : djs_ml_settings_clean(get_option(DJS_ML_OPTION, []));
 }
 
 // Sprache der Inhalte: die Sprache, in der die Seite laeuft (Einstellungen > Allgemein).

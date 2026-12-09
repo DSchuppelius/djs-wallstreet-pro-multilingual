@@ -1,0 +1,128 @@
+<?php
+/*
+ * Created on   : Wed Dec 09 2026
+ * Author       : Daniel Jörg Schuppelius
+ * Author Uri   : https://schuppelius.org
+ * Filename     : network.php
+ * License      : GNU General Public License v3 or later
+ * License Uri  : http://www.gnu.org/licenses/gpl.html
+ */
+defined('ABSPATH') or die('Hm, Are you ok?');
+
+// Netzwerkverwaltung > Einstellungen > Sprachen: Sprachen und Adressform fuer alle Seiten des
+// Netzwerks. Eine Seite folgt ihnen, solange sie unter Einstellungen > Sprachen keine eigenen
+// Einstellungen waehlt. Die Hauptsprache bleibt je Seite ihre Sprache der Website.
+
+const DJS_ML_NETWORK_PAGE = "djs-ml-network";
+
+add_action("network_admin_menu", function (): void {
+    add_submenu_page(
+        "settings.php",
+        esc_html__("Languages of the network", DJS_ML_PLUGIN),
+        esc_html__("Languages", DJS_ML_PLUGIN),
+        "manage_network_options",
+        DJS_ML_NETWORK_PAGE,
+        "djs_ml_network_page"
+    );
+});
+
+add_action("network_admin_edit_" . DJS_ML_NETWORK_PAGE, function (): void {
+    if (!current_user_can("manage_network_options")) {
+        wp_die(esc_html__("You are not allowed to do this.", DJS_ML_PLUGIN), 403);
+    }
+    check_admin_referer(DJS_ML_NETWORK_PAGE);
+    $input = isset($_POST["djs_ml"]) && is_array($_POST["djs_ml"]) ? wp_unslash($_POST["djs_ml"]) : [];
+    if (empty($input["enabled"])) {
+        delete_site_option(DJS_ML_NETWORK_OPTION);
+    } else {
+        update_site_option(DJS_ML_NETWORK_OPTION, [
+            "mode" => ($input["mode"] ?? "") === "subdomain" ? "subdomain" : "directory",
+            "languages" => array_values(array_intersect(array_keys(djs_ml_known_languages()), array_map("sanitize_key", (array) ($input["languages"] ?? [])))),
+        ]);
+    }
+    do_action("djs_ml_network_settings_saved");
+    wp_safe_redirect(add_query_arg(["page" => DJS_ML_NETWORK_PAGE, "updated" => 1], network_admin_url("settings.php")));
+    exit;
+});
+
+function djs_ml_network_page(): void {
+    if (!current_user_can("manage_network_options")) {
+        return;
+    }
+    $network = djs_ml_network_settings();
+    $settings = $network ?? ["mode" => "directory", "languages" => []];
+    $known = djs_ml_known_languages();
+    ?>
+    <div class="wrap">
+        <h1><?php echo esc_html__("Languages of the network", DJS_ML_PLUGIN); ?></h1>
+        <?php if (!empty($_GET["updated"])) { ?>
+            <div class="notice notice-success is-dismissible"><p><?php echo esc_html__("Settings saved.", DJS_ML_PLUGIN); ?></p></div>
+        <?php } ?>
+        <form method="post" action="<?php echo esc_url(network_admin_url("edit.php?action=" . DJS_ML_NETWORK_PAGE)); ?>">
+            <?php wp_nonce_field(DJS_ML_NETWORK_PAGE); ?>
+            <table class="form-table" role="presentation"><tbody>
+                <tr>
+                    <th scope="row"><?php echo esc_html__("Network-wide", DJS_ML_PLUGIN); ?></th>
+                    <td>
+                        <label><input type="checkbox" name="djs_ml[enabled]" value="1"<?php checked($network !== null); ?>> <?php echo esc_html__("These settings apply to every site that does not choose its own", DJS_ML_PLUGIN); ?></label>
+                        <p class="description"><?php echo esc_html__("Switched off, every site uses the settings made in its own backend (Settings > Languages).", DJS_ML_PLUGIN); ?></p>
+                    </td>
+                </tr>
+                <tr>
+                    <th scope="row"><?php echo esc_html__("Further languages", DJS_ML_PLUGIN); ?></th>
+                    <td><fieldset>
+                        <?php foreach ($known as $code => $language) {
+                            printf('<label style="display:inline-block;min-width:11rem"><input type="checkbox" name="djs_ml[languages][]" value="%s"%s> %s <code>%s</code></label>',
+                                esc_attr($code), checked(in_array($code, $settings["languages"], true), true, false), esc_html($language["name"]), esc_html($code));
+                        } ?>
+                        <p class="description"><?php echo esc_html__("The main language of a site is its site language; if it is ticked here, that site simply skips it. A language only appears on a site where content has been translated into it.", DJS_ML_PLUGIN); ?></p>
+                    </fieldset></td>
+                </tr>
+                <tr>
+                    <th scope="row"><?php echo esc_html__("Language in the address", DJS_ML_PLUGIN); ?></th>
+                    <td><fieldset>
+                        <?php foreach (["directory" => [__("Directory", DJS_ML_PLUGIN), "example.org/en/…"], "subdomain" => [__("Subdomain", DJS_ML_PLUGIN), "en.example.org/…"]] as $mode => [$label, $example]) {
+                            printf('<p><label><input type="radio" name="djs_ml[mode]" value="%s"%s> %s <code>%s</code></label></p>', esc_attr($mode), checked($settings["mode"], $mode, false), esc_html($label), esc_html($example));
+                        } ?>
+                        <p class="description"><?php echo esc_html__("Subdomains need a DNS entry and a certificate for every language, and they must reach this WordPress installation.", DJS_ML_PLUGIN); ?></p>
+                        <?php $ready = defined("DJS_ML_SUNRISE");
+                        printf('<p class="description"><span class="dashicons dashicons-%s" style="color:%s"></span> %s</p>', $ready ? "yes-alt" : "warning", $ready ? "#00a32a" : "#dba617",
+                            $ready ? esc_html__("Network: the drop-in sunrise.php of this plugin is active, language subdomains are assigned to their site.", DJS_ML_PLUGIN)
+                                   : esc_html__("Network: subdomains additionally need the drop-in. Copy dropin/sunrise.php of this plugin to wp-content/sunrise.php (or merge it into an existing one) and add define('SUNRISE', true); to wp-config.php.", DJS_ML_PLUGIN)); ?>
+                    </fieldset></td>
+                </tr>
+            </tbody></table>
+            <?php submit_button(); ?>
+        </form>
+
+        <h2><?php echo esc_html__("Sites", DJS_ML_PLUGIN); ?></h2>
+        <table class="widefat striped" style="max-width:1100px">
+            <thead><tr>
+                <th><?php echo esc_html__("Site", DJS_ML_PLUGIN); ?></th>
+                <th><?php echo esc_html__("Main language", DJS_ML_PLUGIN); ?></th>
+                <th><?php echo esc_html__("Further languages", DJS_ML_PLUGIN); ?></th>
+                <th><?php echo esc_html__("Language in the address", DJS_ML_PLUGIN); ?></th>
+                <th><?php echo esc_html__("Settings", DJS_ML_PLUGIN); ?></th>
+            </tr></thead>
+            <tbody>
+            <?php foreach (get_sites(["number" => 0, "deleted" => 0, "archived" => 0]) as $site) {
+                $blog_id = (int) $site->blog_id;
+                $own = get_blog_option($blog_id, DJS_ML_OPTION, []);
+                $uses_own = $network === null || !empty($own["own"]);
+                $effective = $uses_own ? djs_ml_settings_clean($own) : $network;
+                $locale = (string) get_blog_option($blog_id, "WPLANG", "");
+                $locale = $locale !== "" ? $locale : ((string) get_site_option("WPLANG", "") ?: "en_US");
+                $default = strtolower(substr($locale, 0, 2));
+                $names = array_map(static fn($code) => $known[$code]["name"] ?? $code, array_diff($effective["languages"], [$default]));
+                printf('<tr><td><strong>%s</strong><br><span class="description">%s</span></td><td>%s</td><td>%s</td><td>%s</td><td>%s · <a href="%s">%s</a></td></tr>',
+                    esc_html((string) get_blog_option($blog_id, "blogname", $site->domain)), esc_html($site->domain . untrailingslashit($site->path)),
+                    esc_html($known[$default]["name"] ?? $locale), esc_html($names ? implode(", ", $names) : "–"),
+                    esc_html($effective["mode"] === "subdomain" ? __("Subdomain", DJS_ML_PLUGIN) : __("Directory", DJS_ML_PLUGIN)),
+                    esc_html($uses_own ? __("own", DJS_ML_PLUGIN) : __("network", DJS_ML_PLUGIN)),
+                    esc_url(get_admin_url($blog_id, "options-general.php?page=djs-ml-settings")), esc_html__("Open", DJS_ML_PLUGIN));
+            } ?>
+            </tbody>
+        </table>
+    </div>
+    <?php
+}

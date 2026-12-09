@@ -8,20 +8,112 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "X-Domain: djs-wallstreet-pro-multilingual\n"
 
+#: includes/admin/network.php
+msgid "Languages of the network"
+msgstr ""
+
+#: includes/admin/network.php includes/admin/settings.php
+msgid "Languages"
+msgstr ""
+
+#: includes/admin/network.php
+msgid "You are not allowed to do this."
+msgstr ""
+
+#: includes/admin/network.php
+msgid "Settings saved."
+msgstr ""
+
+#: includes/admin/network.php
+msgid "Network-wide"
+msgstr ""
+
+#: includes/admin/network.php
+msgid "These settings apply to every site that does not choose its own"
+msgstr ""
+
+#: includes/admin/network.php
+msgid "Switched off, every site uses the settings made in its own backend (Settings > Languages)."
+msgstr ""
+
+#: includes/admin/network.php includes/admin/settings.php
+msgid "Further languages"
+msgstr ""
+
+#: includes/admin/network.php
+msgid "The main language of a site is its site language; if it is ticked here, that site simply skips it. A language only appears on a site where content has been translated into it."
+msgstr ""
+
+#: includes/admin/network.php includes/admin/settings.php
+msgid "Language in the address"
+msgstr ""
+
+#: includes/admin/network.php includes/admin/settings.php
+msgid "Directory"
+msgstr ""
+
+#: includes/admin/network.php includes/admin/settings.php
+msgid "Subdomain"
+msgstr ""
+
+#: includes/admin/network.php includes/admin/settings.php
+msgid "Subdomains need a DNS entry and a certificate for every language, and they must reach this WordPress installation."
+msgstr ""
+
+#: includes/admin/network.php includes/admin/settings.php
+msgid "Network: the drop-in sunrise.php of this plugin is active, language subdomains are assigned to their site."
+msgstr ""
+
+#: includes/admin/network.php includes/admin/settings.php
+msgid "Network: subdomains additionally need the drop-in. Copy dropin/sunrise.php of this plugin to wp-content/sunrise.php (or merge it into an existing one) and add define('SUNRISE', true); to wp-config.php."
+msgstr ""
+
+#: includes/admin/network.php
+msgid "Sites"
+msgstr ""
+
+#: includes/admin/network.php
+msgid "Site"
+msgstr ""
+
+#: includes/admin/network.php includes/admin/settings.php
+msgid "Main language"
+msgstr ""
+
+#: includes/admin/network.php includes/admin/settings.php
+msgid "Settings"
+msgstr ""
+
+#: includes/admin/network.php
+msgid "own"
+msgstr ""
+
+#: includes/admin/network.php
+msgid "network"
+msgstr ""
+
+#: includes/admin/network.php
+msgid "Open"
+msgstr ""
+
 #: includes/admin/settings.php
 msgid "Languages of the site"
 msgstr ""
 
 #: includes/admin/settings.php
-msgid "Languages"
+msgid "Further languages: %1$s. Language in the address: %2$s."
 msgstr ""
 
 #: includes/admin/settings.php
-msgid "Settings"
+msgid "As set for the network"
 msgstr ""
 
 #: includes/admin/settings.php
-msgid "Main language"
+msgid "Change in the network administration"
+msgstr ""
+
+#: includes/admin/settings.php
+msgid "Own settings for this site"
 msgstr ""
 
 #: includes/admin/settings.php
@@ -29,35 +121,7 @@ msgid "The language the content is written in. It follows the site language (Set
 msgstr ""
 
 #: includes/admin/settings.php
-msgid "Further languages"
-msgstr ""
-
-#: includes/admin/settings.php
 msgid "A language only appears on the site where content has been translated into it. Texts of theme and plugins follow their language files."
-msgstr ""
-
-#: includes/admin/settings.php
-msgid "Language in the address"
-msgstr ""
-
-#: includes/admin/settings.php
-msgid "Directory"
-msgstr ""
-
-#: includes/admin/settings.php
-msgid "Subdomain"
-msgstr ""
-
-#: includes/admin/settings.php
-msgid "Subdomains need a DNS entry and a certificate for every language, and they must reach this WordPress installation."
-msgstr ""
-
-#: includes/admin/settings.php
-msgid "Network: the drop-in sunrise.php of this plugin is active, language subdomains are assigned to their site."
-msgstr ""
-
-#: includes/admin/settings.php
-msgid "Network: subdomains additionally need the drop-in. Copy dropin/sunrise.php of this plugin to wp-content/sunrise.php (or merge it into an existing one) and add define('SUNRISE', true); to wp-config.php."
 msgstr ""
 
 #: includes/admin/translate.php

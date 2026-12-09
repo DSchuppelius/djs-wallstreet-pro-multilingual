@@ -10,57 +10,121 @@ msgstr ""
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 "X-Domain: djs-wallstreet-pro-multilingual\n"
 
+#: includes/admin/network.php
+msgid "Languages of the network"
+msgstr "Sprachen des Netzwerks"
+
+#: includes/admin/network.php includes/admin/settings.php
+msgid "Languages"
+msgstr "Sprachen"
+
+#: includes/admin/network.php
+msgid "You are not allowed to do this."
+msgstr "Das darfst du nicht."
+
+#: includes/admin/network.php
+msgid "Settings saved."
+msgstr "Einstellungen gespeichert."
+
+#: includes/admin/network.php
+msgid "Network-wide"
+msgstr "Netzwerkweit"
+
+#: includes/admin/network.php
+msgid "These settings apply to every site that does not choose its own"
+msgstr "Diese Einstellungen gelten für jede Website, die keine eigenen wählt"
+
+#: includes/admin/network.php
+msgid "Switched off, every site uses the settings made in its own backend (Settings > Languages)."
+msgstr "Ausgeschaltet nutzt jede Website die Einstellungen aus ihrem eigenen Backend (Einstellungen > Sprachen)."
+
+#: includes/admin/network.php includes/admin/settings.php
+msgid "Further languages"
+msgstr "Weitere Sprachen"
+
+#: includes/admin/network.php
+msgid "The main language of a site is its site language; if it is ticked here, that site simply skips it. A language only appears on a site where content has been translated into it."
+msgstr "Die Hauptsprache einer Website ist ihre Sprache der Website; ist sie hier angehakt, überspringt diese Website sie einfach. Eine Sprache erscheint auf einer Website nur dort, wo Inhalte in sie übersetzt sind."
+
+#: includes/admin/network.php includes/admin/settings.php
+msgid "Language in the address"
+msgstr "Sprache in der Adresse"
+
+#: includes/admin/network.php includes/admin/settings.php
+msgid "Directory"
+msgstr "Verzeichnis"
+
+#: includes/admin/network.php includes/admin/settings.php
+msgid "Subdomain"
+msgstr "Subdomain"
+
+#: includes/admin/network.php includes/admin/settings.php
+msgid "Subdomains need a DNS entry and a certificate for every language, and they must reach this WordPress installation."
+msgstr "Subdomains brauchen je Sprache einen DNS-Eintrag und ein Zertifikat und müssen bei dieser WordPress-Installation ankommen."
+
+#: includes/admin/network.php includes/admin/settings.php
+msgid "Network: the drop-in sunrise.php of this plugin is active, language subdomains are assigned to their site."
+msgstr "Netzwerk: Das Drop-in sunrise.php dieses Plugins ist aktiv, Sprach-Subdomains werden ihrer Website zugeordnet."
+
+#: includes/admin/network.php includes/admin/settings.php
+msgid "Network: subdomains additionally need the drop-in. Copy dropin/sunrise.php of this plugin to wp-content/sunrise.php (or merge it into an existing one) and add define('SUNRISE', true); to wp-config.php."
+msgstr "Netzwerk: Subdomains brauchen zusätzlich das Drop-in. Kopiere dropin/sunrise.php dieses Plugins nach wp-content/sunrise.php (oder füge es in eine vorhandene Datei ein) und ergänze define('SUNRISE', true); in der wp-config.php."
+
+#: includes/admin/network.php
+msgid "Sites"
+msgstr "Websites"
+
+#: includes/admin/network.php
+msgid "Site"
+msgstr "Website"
+
+#: includes/admin/network.php includes/admin/settings.php
+msgid "Main language"
+msgstr "Hauptsprache"
+
+#: includes/admin/network.php includes/admin/settings.php
+msgid "Settings"
+msgstr "Einstellungen"
+
+#: includes/admin/network.php
+msgid "own"
+msgstr "eigene"
+
+#: includes/admin/network.php
+msgid "network"
+msgstr "Netzwerk"
+
+#: includes/admin/network.php
+msgid "Open"
+msgstr "Öffnen"
+
 #: includes/admin/settings.php
 msgid "Languages of the site"
 msgstr "Sprachen der Website"
 
 #: includes/admin/settings.php
-msgid "Languages"
-msgstr "Sprachen"
+msgid "Further languages: %1$s. Language in the address: %2$s."
+msgstr "Weitere Sprachen: %1$s. Sprache in der Adresse: %2$s."
 
 #: includes/admin/settings.php
-msgid "Settings"
-msgstr "Einstellungen"
+msgid "As set for the network"
+msgstr "Wie für das Netzwerk festgelegt"
 
 #: includes/admin/settings.php
-msgid "Main language"
-msgstr "Hauptsprache"
+msgid "Change in the network administration"
+msgstr "In der Netzwerkverwaltung ändern"
+
+#: includes/admin/settings.php
+msgid "Own settings for this site"
+msgstr "Eigene Einstellungen für diese Website"
 
 #: includes/admin/settings.php
 msgid "The language the content is written in. It follows the site language (Settings > General)."
 msgstr "Die Sprache, in der die Inhalte geschrieben sind. Sie folgt der Sprache der Website (Einstellungen > Allgemein)."
 
 #: includes/admin/settings.php
-msgid "Further languages"
-msgstr "Weitere Sprachen"
-
-#: includes/admin/settings.php
 msgid "A language only appears on the site where content has been translated into it. Texts of theme and plugins follow their language files."
 msgstr "Eine Sprache erscheint auf der Website nur dort, wo Inhalte in sie übersetzt sind. Texte von Theme und Plugins folgen deren Sprachdateien."
-
-#: includes/admin/settings.php
-msgid "Language in the address"
-msgstr "Sprache in der Adresse"
-
-#: includes/admin/settings.php
-msgid "Directory"
-msgstr "Verzeichnis"
-
-#: includes/admin/settings.php
-msgid "Subdomain"
-msgstr "Subdomain"
-
-#: includes/admin/settings.php
-msgid "Subdomains need a DNS entry and a certificate for every language, and they must reach this WordPress installation."
-msgstr "Subdomains brauchen je Sprache einen DNS-Eintrag und ein Zertifikat und müssen bei dieser WordPress-Installation ankommen."
-
-#: includes/admin/settings.php
-msgid "Network: the drop-in sunrise.php of this plugin is active, language subdomains are assigned to their site."
-msgstr "Netzwerk: Das Drop-in sunrise.php dieses Plugins ist aktiv, Sprach-Subdomains werden ihrer Website zugeordnet."
-
-#: includes/admin/settings.php
-msgid "Network: subdomains additionally need the drop-in. Copy dropin/sunrise.php of this plugin to wp-content/sunrise.php (or merge it into an existing one) and add define('SUNRISE', true); to wp-config.php."
-msgstr "Netzwerk: Subdomains brauchen zusätzlich das Drop-in. Kopiere dropin/sunrise.php dieses Plugins nach wp-content/sunrise.php (oder füge es in eine vorhandene Datei ein) und ergänze define('SUNRISE', true); in der wp-config.php."
 
 #: includes/admin/translate.php
 msgid "title missing"

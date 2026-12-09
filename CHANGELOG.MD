@@ -1,5 +1,12 @@
 ### Versionhistory
 
+#### Version 0.4.0:
+    1. Settings for the whole network: Network Admin > Settings > Languages sets the further
+       languages and the place of the language in the address for all sites. A site follows them
+       until it chooses its own settings (Settings > Languages). The page lists all sites with
+       their languages and the source of their settings
+    2. Changing the settings of the network rebuilds the tool catalog of every site
+
 #### Version 0.3.0:
     1. Export and import in the backend (Toolbox > Translations): one JSON file per site and
        language with the texts of all tools, the areas and the texts from the settings; with
