@@ -1,9 +1,13 @@
 ### Versionhistory
 
-#### Version 0.7.1:
-    1. Cookie notice of the plugin GDPR Framework: heading, message, buttons and link text get
+#### Version 0.8.0:
+    1. Own sitemap per language: sitemap.xml under the address of a further language lists
+       start page, overviews, posts and terms of that language with their versions in the other
+       languages (hreflang). It works whoever serves the sitemap of the main language - with
+       Jetpack the address of a language showed the sitemap of the main language before
+    2. Cookie notice of the plugin GDPR Framework: heading, message, buttons and link text get
        a translation per language under "Settings, menus and widgets"
-    2. That page groups options with the same title into one box (site title and tagline,
+    3. That page groups options with the same title into one box (site title and tagline,
        the texts of the cookie notice)
 
 #### Version 0.7.0:

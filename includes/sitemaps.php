@@ -66,11 +66,126 @@ add_filter("wp_sitemaps_index_entry", static function ($entry) {
 // Verzeichnis: Es gibt nur eine robots.txt - sie nennt die Sitemaps aller Sprachen. Eine Subdomain
 // liefert ihre eigene robots.txt mit ihrer Sitemap.
 add_filter("robots_txt", static function ($output, $public) {
-    if (!$public || djs_ml_mode() !== "directory" || !function_exists("wp_sitemaps_get_server") || !wp_sitemaps_get_server()->sitemaps_enabled()) {
+    if (!$public || djs_ml_mode() !== "directory") {
         return $output;
     }
     foreach (array_keys(djs_ml_extra_languages()) as $code) {
-        $output .= "Sitemap: " . esc_url_raw(djs_ml_base($code) . "/wp-sitemap.xml") . "\n";
+        $output .= "Sitemap: " . esc_url_raw(djs_ml_base($code) . "/sitemap.xml") . "\n";
     }
     return $output;
 }, 5, 2);
+
+// ---------- Eigene Sitemap je Sprache: sitemap.xml ----------
+
+// Unabhaengig davon, wer die Sitemap der Hauptsprache liefert (WordPress, Jetpack ...): Unter der
+// Adresse einer weiteren Sprache listet sitemap.xml alles, was es dort gibt - mit den Fassungen
+// der anderen Sprachen (hreflang). Sitemaps anderer Plugins kennen keine Sprachen; ihre Dateien
+// gibt es unter einer weiteren Sprache deshalb nicht.
+
+// [["loc" => ..., "lastmod" => ..., "alternates" => [kuerzel => adresse]]]
+function djs_ml_sitemap_entries(string $lang): array {
+    $default = djs_ml_default();
+    $codes = array_keys(djs_ml_languages());
+    $entries = [];
+    if (djs_ml_home_available($lang)) {
+        $alternates = [];
+        foreach ($codes as $code) {
+            if (djs_ml_home_available($code)) {
+                $alternates[$code] = djs_ml_base($code) . "/";
+            }
+        }
+        $entries[] = ["loc" => djs_ml_base($lang) . "/", "lastmod" => "", "alternates" => $alternates];
+    }
+    foreach (djs_ml_post_types() as $type) {
+        $object = get_post_type_object($type);
+        if (!$object || !is_post_type_viewable($object)) {
+            continue;
+        }
+        if ($object->has_archive) {
+            $archive = (string) djs_ml_neutral(static fn() => get_post_type_archive_link($type));
+            if ($archive !== "") {
+                $entries[] = ["loc" => djs_ml_url($archive, $lang), "lastmod" => "", "alternates" => array_combine($codes, array_map(static fn($code) => djs_ml_url($archive, $code), $codes))];
+            }
+        }
+        $posts = get_posts([
+            "post_type" => $type, "post_status" => "publish", "posts_per_page" => 20000, "has_password" => false, "orderby" => "modified", "order" => "DESC",
+            "no_found_rows" => true, "djs_ml_all" => true, "meta_query" => [["key" => "_djs_ml_on_" . $lang, "value" => "1"]],
+        ]);
+        $front = get_option("show_on_front") === "page" ? (int) get_option("page_on_front") : 0;
+        foreach ($posts as $post) {
+            if ($post->ID === $front) {
+                continue;
+            }
+            $alternates = [$default => djs_ml_post_url($post, $default)];
+            foreach ($codes as $code) {
+                if ($code !== $default && djs_ml_translation($post->ID, $code)) {
+                    $alternates[$code] = djs_ml_post_url($post, $code);
+                }
+            }
+            $entries[] = ["loc" => $alternates[$lang] ?? djs_ml_post_url($post, $lang), "lastmod" => gmdate("c", (int) strtotime($post->post_modified_gmt . " UTC")), "alternates" => $alternates];
+        }
+    }
+    foreach (djs_ml_taxonomies() as $taxonomy) {
+        $terms = get_terms(["taxonomy" => $taxonomy, "hide_empty" => true, "meta_query" => [["key" => DJS_ML_META_PREFIX . $lang, "compare" => "EXISTS"]]]);
+        foreach (is_array($terms) ? $terms : [] as $term) {
+            $link = djs_ml_neutral(static fn() => get_term_link($term));
+            if (is_string($link)) {
+                $entries[] = ["loc" => djs_ml_url($link, $lang), "lastmod" => "", "alternates" => [$default => $link, $lang => djs_ml_url($link, $lang)]];
+            }
+        }
+    }
+    return (array) apply_filters("djs_ml_sitemap_entries", $entries, $lang);
+}
+
+function djs_ml_sitemap_xml(string $lang): string {
+    $xml = '<?xml version="1.0" encoding="UTF-8"?>' . "\n" . '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">' . "\n";
+    foreach (djs_ml_sitemap_entries($lang) as $entry) {
+        $xml .= "<url><loc>" . esc_xml(esc_url_raw($entry["loc"])) . "</loc>";
+        if ($entry["lastmod"] !== "") {
+            $xml .= "<lastmod>" . esc_xml($entry["lastmod"]) . "</lastmod>";
+        }
+        foreach (count($entry["alternates"]) > 1 ? $entry["alternates"] : [] as $code => $url) {
+            $xml .= sprintf('<xhtml:link rel="alternate" hreflang="%s" href="%s"/>', esc_attr($code), esc_xml(esc_url_raw($url)));
+        }
+        $xml .= "</url>\n";
+    }
+    return $xml . "</urlset>\n";
+}
+
+// Vor den Sitemaps anderer Plugins (Jetpack faengt seine Adressen bei wp_loaded ab).
+add_action("wp_loaded", static function (): void {
+    if (djs_ml_is_default() || is_admin()) {
+        return;
+    }
+    $path = trim((string) strtok(djs_ml_state()["request"], "?"), "/");
+    if (!preg_match('~^([a-z]+-)?sitemap(-index)?(-[0-9]+)?\.xml$~', $path) || !get_option("blog_public")) {
+        return;
+    }
+    $core = function_exists("wp_sitemaps_get_server") && wp_sitemaps_get_server()->sitemaps_enabled();
+    if ($path === "wp-sitemap.xml" && $core) {
+        return;
+    }
+    if ($path !== "sitemap.xml" && $path !== "wp-sitemap.xml") {
+        // Bilder-, Video- und Nachrichten-Sitemaps der Hauptsprache gelten hier nicht.
+        status_header(404);
+        nocache_headers();
+        exit;
+    }
+    $lang = djs_ml_current();
+    $xml = get_transient("djs_ml_sitemap_" . $lang);
+    if (!is_string($xml) || $xml === "") {
+        $xml = djs_ml_sitemap_xml($lang);
+        set_transient("djs_ml_sitemap_" . $lang, $xml, 10 * MINUTE_IN_SECONDS);
+    }
+    status_header(200);
+    header("Content-Type: application/xml; charset=UTF-8");
+    header("X-Robots-Tag: noindex, follow");
+    echo $xml;
+    exit;
+}, 5);
+
+add_action("djs_ml_translation_saved", static function (): void {
+    foreach (array_keys(djs_ml_extra_languages()) as $code) {
+        delete_transient("djs_ml_sitemap_" . $code);
+    }
+});
