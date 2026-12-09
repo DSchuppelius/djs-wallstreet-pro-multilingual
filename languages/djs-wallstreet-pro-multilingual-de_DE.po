@@ -31,6 +31,42 @@ msgid "You are not allowed to do this."
 msgstr "Das darfst du nicht."
 
 #: includes/admin/network.php
+msgid "Network: the drop-in sunrise.php of this plugin is active, language subdomains are assigned to their site."
+msgstr "Netzwerk: Das Drop-in sunrise.php dieses Plugins ist aktiv, Sprach-Subdomains werden ihrer Website zugeordnet."
+
+#: includes/admin/network.php
+msgid "Network: the drop-in is in place. One step is left: add %s to wp-config.php, above the line that loads wp-settings.php."
+msgstr "Netzwerk: Das Drop-in liegt bereit. Ein Schritt fehlt noch: %s in die wp-config.php eintragen, oberhalb der Zeile, die wp-settings.php lädt."
+
+#: includes/admin/network.php
+msgid "Network: wp-content/sunrise.php already exists and belongs to something else, so it is left alone. Merge dropin/sunrise.php of this plugin into it by hand and make sure wp-config.php holds %s."
+msgstr "Netzwerk: wp-content/sunrise.php gibt es schon und gehört zu etwas anderem, die Datei bleibt deshalb unberührt. Füge dropin/sunrise.php dieses Plugins von Hand dort ein und stelle sicher, dass in der wp-config.php %s steht."
+
+#: includes/admin/network.php
+msgid "Network: subdomains additionally need a drop-in (wp-content/sunrise.php) and the line %s in wp-config.php."
+msgstr "Netzwerk: Subdomains brauchen zusätzlich ein Drop-in (wp-content/sunrise.php) und die Zeile %s in der wp-config.php."
+
+#: includes/admin/network.php
+msgid "Install the drop-in"
+msgstr "Drop-in einrichten"
+
+#: includes/admin/network.php
+msgid "Install it in the network admin"
+msgstr "In der Netzwerkverwaltung einrichten"
+
+#: includes/admin/network.php
+msgid "The drop-in is in place and active."
+msgstr "Das Drop-in liegt bereit und ist aktiv."
+
+#: includes/admin/network.php
+msgid "The drop-in is in place. Now add %s to wp-config.php, above the line that loads wp-settings.php."
+msgstr "Das Drop-in liegt bereit. Trage jetzt %s in die wp-config.php ein, oberhalb der Zeile, die wp-settings.php lädt."
+
+#: includes/admin/network.php
+msgid "The drop-in could not be written: wp-content is not writable for WordPress. Copy dropin/sunrise.php of this plugin to wp-content/sunrise.php by hand."
+msgstr "Das Drop-in ließ sich nicht schreiben: WordPress darf in wp-content nicht schreiben. Kopiere dropin/sunrise.php dieses Plugins von Hand nach wp-content/sunrise.php."
+
+#: includes/admin/network.php
 msgid "Settings saved."
 msgstr "Einstellungen gespeichert."
 
@@ -77,14 +113,6 @@ msgstr "Subdomain"
 #: includes/admin/network.php includes/admin/settings.php
 msgid "Subdomains need a DNS entry and a certificate for every language, and they must reach this WordPress installation."
 msgstr "Subdomains brauchen je Sprache einen DNS-Eintrag und ein Zertifikat und müssen bei dieser WordPress-Installation ankommen."
-
-#: includes/admin/network.php includes/admin/settings.php
-msgid "Network: the drop-in sunrise.php of this plugin is active, language subdomains are assigned to their site."
-msgstr "Netzwerk: Das Drop-in sunrise.php dieses Plugins ist aktiv, Sprach-Subdomains werden ihrer Website zugeordnet."
-
-#: includes/admin/network.php includes/admin/settings.php
-msgid "Network: subdomains additionally need the drop-in. Copy dropin/sunrise.php of this plugin to wp-content/sunrise.php (or merge it into an existing one) and add define('SUNRISE', true); to wp-config.php."
-msgstr "Netzwerk: Subdomains brauchen zusätzlich das Drop-in. Kopiere dropin/sunrise.php dieses Plugins nach wp-content/sunrise.php (oder füge es in eine vorhandene Datei ein) und ergänze define('SUNRISE', true); in der wp-config.php."
 
 #: includes/admin/network.php
 msgid "Sites"

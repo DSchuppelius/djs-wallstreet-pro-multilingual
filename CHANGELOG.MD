@@ -1,5 +1,10 @@
 ### Versionhistory
 
+#### Version 0.5.1:
+    1. Subdomains in a network: Network Admin > Settings > Languages shows the state of the
+       drop-in and installs it with one button (a loader in wp-content/sunrise.php, never over
+       an existing file). The settings name the one step that is left, the line in wp-config.php
+
 #### Version 0.5.0:
     1. Translation of any content type: Settings > Languages (site and network) choose the types
        to translate - posts, pages, the types of DJS-Wallstreet-Pro Post-Types. Per type a

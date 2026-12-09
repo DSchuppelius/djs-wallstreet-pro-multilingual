@@ -49,6 +49,90 @@ add_action("network_admin_edit_" . DJS_ML_NETWORK_PAGE, function (): void {
     exit;
 });
 
+// ---------- Drop-in fuer Sprach-Subdomains ----------
+
+const DJS_ML_DROPIN_ACTION = "djs-ml-dropin";
+
+function djs_ml_dropin_target(): string {
+    return WP_CONTENT_DIR . "/sunrise.php";
+}
+
+// "active": laeuft. "installed": unsere Datei liegt, die Konstante SUNRISE fehlt noch.
+// "foreign": eine andere sunrise.php liegt dort. "missing": keine Datei.
+function djs_ml_dropin_state(): string {
+    if (defined("DJS_ML_SUNRISE")) {
+        return "active";
+    }
+    $target = djs_ml_dropin_target();
+    if (!is_file($target)) {
+        return "missing";
+    }
+    return strpos((string) file_get_contents($target), "DJS_ML_SUNRISE") !== false ? "installed" : "foreign";
+}
+
+// Die Datei in wp-content laedt nur das Drop-in des Plugins: Sie bleibt mit dem Plugin aktuell
+// und schadet nicht, wenn das Plugin entfernt wird.
+function djs_ml_dropin_loader(): string {
+    $source = wp_normalize_path(dirname(__DIR__, 2) . "/dropin/sunrise.php");
+    $content = wp_normalize_path(WP_CONTENT_DIR);
+    $path = strpos($source, $content . "/") === 0
+        ? 'WP_CONTENT_DIR . ' . var_export(substr($source, strlen($content)), true)
+        : var_export($source, true);
+    return "<?php\n// DJS-Multilingual (DJS_ML_SUNRISE): laedt das Drop-in des Plugins fuer Sprach-Subdomains.\n"
+        . "// Angelegt von Netzwerkverwaltung > Einstellungen > Sprachen.\n"
+        . "\$djs_ml_sunrise = " . $path . ";\nif (is_file(\$djs_ml_sunrise)) {\n    require \$djs_ml_sunrise;\n}\nunset(\$djs_ml_sunrise);\n";
+}
+
+add_action("network_admin_edit_" . DJS_ML_DROPIN_ACTION, function (): void {
+    if (!current_user_can("manage_network_options")) {
+        wp_die(esc_html__("You are not allowed to do this.", DJS_ML_PLUGIN), 403);
+    }
+    check_admin_referer(DJS_ML_DROPIN_ACTION);
+    $result = "exists";
+    if (djs_ml_dropin_state() === "missing") {
+        // Nie eine vorhandene Datei ueberschreiben: "x" legt nur an.
+        $handle = @fopen(djs_ml_dropin_target(), "x");
+        $result = $handle && fwrite($handle, djs_ml_dropin_loader()) !== false ? "done" : "failed";
+        if ($handle) {
+            fclose($handle);
+        }
+        if ($result === "done" && function_exists("opcache_invalidate")) {
+            @opcache_invalidate(djs_ml_dropin_target(), true);
+        }
+    }
+    wp_safe_redirect(add_query_arg(["page" => DJS_ML_NETWORK_PAGE, "dropin" => $result], network_admin_url("settings.php")));
+    exit;
+});
+
+// Stand des Drop-ins mit dem naechsten Schritt; der Knopf nur in der Netzwerkverwaltung.
+function djs_ml_dropin_notice(bool $with_button): void {
+    $state = djs_ml_dropin_state();
+    $line = "<code>define('SUNRISE', true);</code>";
+    if ($state === "active") {
+        $text = esc_html__("Network: the drop-in sunrise.php of this plugin is active, language subdomains are assigned to their site.", DJS_ML_PLUGIN);
+    } elseif ($state === "installed") {
+        /* translators: %s: the line for wp-config.php */
+        $text = sprintf(esc_html__("Network: the drop-in is in place. One step is left: add %s to wp-config.php, above the line that loads wp-settings.php.", DJS_ML_PLUGIN), $line);
+    } elseif ($state === "foreign") {
+        /* translators: %s: the line for wp-config.php */
+        $text = sprintf(esc_html__("Network: wp-content/sunrise.php already exists and belongs to something else, so it is left alone. Merge dropin/sunrise.php of this plugin into it by hand and make sure wp-config.php holds %s.", DJS_ML_PLUGIN), $line);
+    } else {
+        /* translators: %s: the line for wp-config.php */
+        $text = sprintf(esc_html__("Network: subdomains additionally need a drop-in (wp-content/sunrise.php) and the line %s in wp-config.php.", DJS_ML_PLUGIN), $line);
+    }
+    printf('<p class="description"><span class="dashicons dashicons-%s" style="color:%s"></span> %s</p>', $state === "active" ? "yes-alt" : "warning", $state === "active" ? "#00a32a" : "#dba617", $text);
+    if ($state !== "missing") {
+        return;
+    }
+    if ($with_button && current_user_can("manage_network_options")) {
+        printf('<p><a class="button" href="%s">%s</a></p>',
+            esc_url(wp_nonce_url(add_query_arg("action", DJS_ML_DROPIN_ACTION, network_admin_url("edit.php")), DJS_ML_DROPIN_ACTION)),
+            esc_html__("Install the drop-in", DJS_ML_PLUGIN));
+    } elseif (current_user_can("manage_network_options")) {
+        printf('<p class="description"><a href="%s">%s</a></p>', esc_url(add_query_arg("page", DJS_ML_NETWORK_PAGE, network_admin_url("settings.php"))), esc_html__("Install it in the network admin", DJS_ML_PLUGIN));
+    }
+}
+
 function djs_ml_network_page(): void {
     if (!current_user_can("manage_network_options")) {
         return;
@@ -61,6 +145,14 @@ function djs_ml_network_page(): void {
     ?>
     <div class="wrap">
         <h1><?php echo esc_html__("Languages of the network", DJS_ML_PLUGIN); ?></h1>
+        <?php $dropin = isset($_GET["dropin"]) ? sanitize_key((string) $_GET["dropin"]) : "";
+        if ($dropin === "done" && djs_ml_dropin_state() === "active") {
+            printf('<div class="notice notice-success is-dismissible"><p>%s</p></div>', esc_html__("The drop-in is in place and active.", DJS_ML_PLUGIN));
+        } elseif ($dropin === "done") {
+            printf('<div class="notice notice-success is-dismissible"><p>%s</p></div>', sprintf(esc_html__("The drop-in is in place. Now add %s to wp-config.php, above the line that loads wp-settings.php.", DJS_ML_PLUGIN), "<code>define('SUNRISE', true);</code>"));
+        } elseif ($dropin === "failed") {
+            printf('<div class="notice notice-error"><p>%s</p></div>', esc_html__("The drop-in could not be written: wp-content is not writable for WordPress. Copy dropin/sunrise.php of this plugin to wp-content/sunrise.php by hand.", DJS_ML_PLUGIN));
+        } ?>
         <?php if (!empty($_GET["updated"])) { ?>
             <div class="notice notice-success is-dismissible"><p><?php echo esc_html__("Settings saved.", DJS_ML_PLUGIN); ?></p></div>
         <?php } ?>
@@ -98,10 +190,7 @@ function djs_ml_network_page(): void {
                             printf('<p><label><input type="radio" name="djs_ml[mode]" value="%s"%s> %s <code>%s</code></label></p>', esc_attr($mode), checked($settings["mode"], $mode, false), esc_html($label), esc_html($example));
                         } ?>
                         <p class="description"><?php echo esc_html__("Subdomains need a DNS entry and a certificate for every language, and they must reach this WordPress installation.", DJS_ML_PLUGIN); ?></p>
-                        <?php $ready = defined("DJS_ML_SUNRISE");
-                        printf('<p class="description"><span class="dashicons dashicons-%s" style="color:%s"></span> %s</p>', $ready ? "yes-alt" : "warning", $ready ? "#00a32a" : "#dba617",
-                            $ready ? esc_html__("Network: the drop-in sunrise.php of this plugin is active, language subdomains are assigned to their site.", DJS_ML_PLUGIN)
-                                   : esc_html__("Network: subdomains additionally need the drop-in. Copy dropin/sunrise.php of this plugin to wp-content/sunrise.php (or merge it into an existing one) and add define('SUNRISE', true); to wp-config.php.", DJS_ML_PLUGIN)); ?>
+                        <?php djs_ml_dropin_notice(true); ?>
                     </fieldset></td>
                 </tr>
             </tbody></table>
