@@ -63,6 +63,22 @@ msgid "Network: subdomains additionally need the drop-in. Copy dropin/sunrise.ph
 msgstr "Netzwerk: Subdomains brauchen zusätzlich das Drop-in. Kopiere dropin/sunrise.php dieses Plugins nach wp-content/sunrise.php (oder füge es in eine vorhandene Datei ein) und ergänze define('SUNRISE', true); in der wp-config.php."
 
 #: includes/admin/translate.php
+msgid "title missing"
+msgstr "Titel fehlt"
+
+#: includes/admin/translate.php
+msgid "not translated"
+msgstr "nicht übersetzt"
+
+#: includes/admin/translate.php
+msgid "online"
+msgstr "online"
+
+#: includes/admin/translate.php
+msgid "online, texts open"
+msgstr "online, Texte offen"
+
+#: includes/admin/translate.php
 msgid "Translations of the tools"
 msgstr "Übersetzungen der Tools"
 
@@ -79,12 +95,52 @@ msgid "You are not allowed to edit this translation."
 msgstr "Du darfst diese Übersetzung nicht bearbeiten."
 
 #: includes/admin/translate.php
+msgid "All tools"
+msgstr "Alle Tools"
+
+#: includes/admin/translate.php
+msgid "%1$d <small>of %2$d</small>"
+msgstr "%1$d <small>von %2$d</small>"
+
+#: includes/admin/translate.php
+msgid "Tools online in %s"
+msgstr "Tools online in %s"
+
+#: includes/admin/translate.php
+msgid "Texts of the tools"
+msgstr "Texte der Tools"
+
+#: includes/admin/translate.php
+msgid "Areas"
+msgstr "Bereiche"
+
+#: includes/admin/translate.php
+msgid "Edit areas"
+msgstr "Bereiche bearbeiten"
+
+#: includes/admin/translate.php
 msgid "Texts from the settings"
 msgstr "Texte aus den Einstellungen"
 
 #: includes/admin/translate.php
-msgid "Titles and introductions of the toolbox, notice below the tools - %d translated."
-msgstr "Titel und Einleitungen der Toolbox, Hinweis unter den Tools – %d übersetzt."
+msgid "Translate"
+msgstr "Übersetzen"
+
+#: includes/admin/translate.php
+msgid "Search tools …"
+msgstr "Tools suchen …"
+
+#: includes/admin/translate.php
+msgid "State"
+msgstr "Stand"
+
+#: includes/admin/translate.php
+msgid "All states"
+msgstr "Jeder Stand"
+
+#: includes/admin/translate.php
+msgid "%1 of %2 tools"
+msgstr "%1 von %2 Tools"
 
 #: includes/admin/translate.php
 msgid "Tool"
@@ -99,12 +155,12 @@ msgid "Texts"
 msgstr "Texte"
 
 #: includes/admin/translate.php
-msgid "not translated"
-msgstr "nicht übersetzt"
+msgid "Edit tool"
+msgstr "Tool bearbeiten"
 
 #: includes/admin/translate.php
-msgid "title missing"
-msgstr "Titel fehlt"
+msgid "View translation"
+msgstr "Übersetzung ansehen"
 
 #: includes/admin/translate.php
 msgid "No tools found."
@@ -115,24 +171,16 @@ msgid "Translate: %s"
 msgstr "Übersetzen: %s"
 
 #: includes/admin/translate.php
+msgid "View (%s)"
+msgstr "Ansehen (%s)"
+
+#: includes/admin/translate.php
 msgid "Translation saved."
 msgstr "Übersetzung gespeichert."
 
 #: includes/admin/translate.php
 msgid "The script replacements are not valid JSON and were not saved."
 msgstr "Die Script-Ersetzungen sind kein gültiges JSON und wurden nicht gespeichert."
-
-#: includes/admin/translate.php
-msgid "All tools"
-msgstr "Alle Tools"
-
-#: includes/admin/translate.php
-msgid "Edit tool"
-msgstr "Tool bearbeiten"
-
-#: includes/admin/translate.php
-msgid "View translation"
-msgstr "Übersetzung ansehen"
 
 #: includes/admin/translate.php
 msgid "Title"
@@ -167,12 +215,16 @@ msgid "Search terms"
 msgstr "Suchbegriffe"
 
 #: includes/admin/translate.php
+msgid "Details"
+msgstr "Angaben"
+
+#: includes/admin/translate.php
 msgid "Texts of the content"
 msgstr "Texte des Inhalts"
 
 #: includes/admin/translate.php
-msgid "%1$d texts, %2$d of them open. An empty field keeps the text of the main language. Texts from a script: translate only what visitors read, and leave names of settings or states empty. Numbered marks such as <1>…</1> stand for formatting or a link inside a sentence: keep each of them once, around the matching words."
-msgstr "%1$d Texte, davon %2$d offen. Ein leeres Feld behält den Text der Hauptsprache. Texte aus einem Script: nur übersetzen, was Besucher lesen – Namen von Einstellungen oder Zuständen leer lassen. Nummerierte Marken wie <1>…</1> stehen für eine Auszeichnung oder einen Link im Satz: jede genau einmal übernehmen, um die passenden Wörter."
+msgid "An empty field keeps the text of the main language. Texts from a script: translate only what visitors read, and leave names of settings or states empty. Numbered marks such as <1>…</1> stand for formatting or a link inside a sentence: keep each of them once, around the matching words."
+msgstr "Ein leeres Feld behält den Text der Hauptsprache. Texte aus einem Script: nur übersetzen, was Besucher lesen – Namen von Einstellungen oder Zuständen leer lassen. Nummerierte Marken wie <1>…</1> stehen für eine Auszeichnung oder einen Link im Satz: jede genau einmal übernehmen, um die passenden Wörter."
 
 #: includes/admin/translate.php
 msgid "Show open texts only"
@@ -207,12 +259,20 @@ msgid "The numbered marks do not match the source - this translation is not used
 msgstr "Die nummerierten Marken passen nicht zur Quelle – diese Übersetzung wird nicht verwendet."
 
 #: includes/admin/translate.php
+msgid "marks"
+msgstr "Marken"
+
+#: includes/admin/translate.php
 msgid "Edited by hand - machine translation leaves it alone."
 msgstr "Von Hand bearbeitet – die maschinelle Übersetzung lässt den Eintrag stehen."
 
 #: includes/admin/translate.php
 msgid "no longer in the content"
 msgstr "nicht mehr im Inhalt"
+
+#: includes/admin/translate.php
+msgid "The content of this tool holds no text to translate."
+msgstr "Der Inhalt dieses Tools enthält keinen Text zum Übersetzen."
 
 #: includes/admin/translate.php
 msgid "Translations that are not used because their numbered marks do not match the source: %d"
@@ -229,6 +289,10 @@ msgstr "Für die seltenen Stellen, an denen ein Script sichtbaren Text nicht als
 #: includes/admin/translate.php
 msgid "Save translation"
 msgstr "Übersetzung speichern"
+
+#: includes/admin/translate.php
+msgid "%1 of %2 texts open"
+msgstr "%1 von %2 Texten offen"
 
 #: includes/admin/translate.php
 msgid "The file could not be read: it is not valid JSON."
@@ -255,16 +319,24 @@ msgid "The export holds everything that can be translated on this site as one JS
 msgstr "Der Export enthält alles Übersetzbare dieser Website als eine JSON-Datei: die Texte aller veröffentlichten Tools, die Bereiche und die Texte aus den Einstellungen. Fülle die Felder „tr“ aus und lies die Datei wieder ein. Von Hand bearbeitete Einträge bleiben; Namen von Bereichen und Texte aus den Einstellungen werden nur gefüllt, wo noch nichts steht."
 
 #: includes/admin/translate.php
-msgid "open texts only"
-msgstr "nur offene Texte"
-
-#: includes/admin/translate.php
 msgid "Export"
 msgstr "Export"
 
 #: includes/admin/translate.php
+msgid "open texts only"
+msgstr "nur offene Texte"
+
+#: includes/admin/translate.php
+msgid "Download file"
+msgstr "Datei herunterladen"
+
+#: includes/admin/translate.php
 msgid "Import"
 msgstr "Import"
+
+#: includes/admin/translate.php
+msgid "Import file"
+msgstr "Datei einlesen"
 
 #: includes/admin/translate.php
 msgid "Largest file this server accepts: %s."
