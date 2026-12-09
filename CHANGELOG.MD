@@ -18,6 +18,14 @@
     9. Directory mode: requests in the background (REST, admin-ajax.php) carry the language as
        parameter djs_lang, so that search suggestions and the tool menu answer in the language
        of the page
+   10. Sentences with formatting or a link inside are one entry with numbered marks
+       (<1>...</1>) instead of fragments; entries for the single parts keep working. A
+       translation whose marks do not match is ignored and marked on the translations page
+   11. Texts from the toolbox settings (titles, introductions, notice below the tools) can be
+       translated: Toolbox > Translations > Texts from the settings. The shared toolbox of a
+       network shows its translated title on the other sites
+   12. Sitemap of WordPress per language (/en/wp-sitemap.xml or en.example.org/wp-sitemap.xml)
+       with the translated tools and the areas; robots.txt names the sitemaps of all languages
 
 #### Version 0.1.0:
     1. Prototype

@@ -77,6 +77,14 @@ msgid "You are not allowed to edit this translation."
 msgstr ""
 
 #: includes/admin/translate.php
+msgid "Texts from the settings"
+msgstr ""
+
+#: includes/admin/translate.php
+msgid "Titles and introductions of the toolbox, notice below the tools - %d translated."
+msgstr ""
+
+#: includes/admin/translate.php
 msgid "Tool"
 msgstr ""
 
@@ -161,7 +169,7 @@ msgid "Texts of the content"
 msgstr ""
 
 #: includes/admin/translate.php
-msgid "%1$d texts, %2$d of them open. An empty field keeps the text of the main language. Texts from a script: translate only what visitors read, and leave names of settings or states empty."
+msgid "%1$d texts, %2$d of them open. An empty field keeps the text of the main language. Texts from a script: translate only what visitors read, and leave names of settings or states empty. Numbered marks such as <1>…</1> stand for formatting or a link inside a sentence: keep each of them once, around the matching words."
 msgstr ""
 
 #: includes/admin/translate.php
@@ -193,11 +201,19 @@ msgid "The script compares this text or uses it as a key. Check the tool after t
 msgstr ""
 
 #: includes/admin/translate.php
+msgid "The numbered marks do not match the source - this translation is not used."
+msgstr ""
+
+#: includes/admin/translate.php
 msgid "Edited by hand - machine translation leaves it alone."
 msgstr ""
 
 #: includes/admin/translate.php
 msgid "no longer in the content"
+msgstr ""
+
+#: includes/admin/translate.php
+msgid "Translations that are not used because their numbered marks do not match the source: %d"
 msgstr ""
 
 #: includes/admin/translate.php
@@ -210,6 +226,14 @@ msgstr ""
 
 #: includes/admin/translate.php
 msgid "Save translation"
+msgstr ""
+
+#: includes/admin/translate.php
+msgid "An empty field keeps the text of the main language. Fields that are empty in the settings show the default text of the plugin, which follows the language by itself."
+msgstr ""
+
+#: includes/admin/translate.php
+msgid "empty (default text)"
 msgstr ""
 
 #: includes/admin/translate.php

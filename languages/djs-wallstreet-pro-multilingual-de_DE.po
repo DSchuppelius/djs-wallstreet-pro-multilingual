@@ -79,6 +79,14 @@ msgid "You are not allowed to edit this translation."
 msgstr "Du darfst diese Übersetzung nicht bearbeiten."
 
 #: includes/admin/translate.php
+msgid "Texts from the settings"
+msgstr "Texte aus den Einstellungen"
+
+#: includes/admin/translate.php
+msgid "Titles and introductions of the toolbox, notice below the tools - %d translated."
+msgstr "Titel und Einleitungen der Toolbox, Hinweis unter den Tools – %d übersetzt."
+
+#: includes/admin/translate.php
 msgid "Tool"
 msgstr "Tool"
 
@@ -163,8 +171,8 @@ msgid "Texts of the content"
 msgstr "Texte des Inhalts"
 
 #: includes/admin/translate.php
-msgid "%1$d texts, %2$d of them open. An empty field keeps the text of the main language. Texts from a script: translate only what visitors read, and leave names of settings or states empty."
-msgstr "%1$d Texte, davon %2$d offen. Ein leeres Feld behält den Text der Hauptsprache. Texte aus einem Script: nur übersetzen, was Besucher lesen – Namen von Einstellungen oder Zuständen leer lassen."
+msgid "%1$d texts, %2$d of them open. An empty field keeps the text of the main language. Texts from a script: translate only what visitors read, and leave names of settings or states empty. Numbered marks such as <1>…</1> stand for formatting or a link inside a sentence: keep each of them once, around the matching words."
+msgstr "%1$d Texte, davon %2$d offen. Ein leeres Feld behält den Text der Hauptsprache. Texte aus einem Script: nur übersetzen, was Besucher lesen – Namen von Einstellungen oder Zuständen leer lassen. Nummerierte Marken wie <1>…</1> stehen für eine Auszeichnung oder einen Link im Satz: jede genau einmal übernehmen, um die passenden Wörter."
 
 #: includes/admin/translate.php
 msgid "Show open texts only"
@@ -195,12 +203,20 @@ msgid "The script compares this text or uses it as a key. Check the tool after t
 msgstr "Das Script vergleicht diesen Text oder nutzt ihn als Schlüssel. Prüfe das Tool nach dem Übersetzen."
 
 #: includes/admin/translate.php
+msgid "The numbered marks do not match the source - this translation is not used."
+msgstr "Die nummerierten Marken passen nicht zur Quelle – diese Übersetzung wird nicht verwendet."
+
+#: includes/admin/translate.php
 msgid "Edited by hand - machine translation leaves it alone."
 msgstr "Von Hand bearbeitet – die maschinelle Übersetzung lässt den Eintrag stehen."
 
 #: includes/admin/translate.php
 msgid "no longer in the content"
 msgstr "nicht mehr im Inhalt"
+
+#: includes/admin/translate.php
+msgid "Translations that are not used because their numbered marks do not match the source: %d"
+msgstr "Übersetzungen, die nicht verwendet werden, weil ihre nummerierten Marken nicht zur Quelle passen: %d"
 
 #: includes/admin/translate.php
 msgid "Script replacements"
@@ -213,6 +229,14 @@ msgstr "Für die seltenen Stellen, an denen ein Script sichtbaren Text nicht als
 #: includes/admin/translate.php
 msgid "Save translation"
 msgstr "Übersetzung speichern"
+
+#: includes/admin/translate.php
+msgid "An empty field keeps the text of the main language. Fields that are empty in the settings show the default text of the plugin, which follows the language by itself."
+msgstr "Ein leeres Feld behält den Text der Hauptsprache. Felder, die in den Einstellungen leer sind, zeigen den Standardtext des Plugins – er folgt der Sprache von selbst."
+
+#: includes/admin/translate.php
+msgid "empty (default text)"
+msgstr "leer (Standardtext)"
 
 #: includes/admin/translate.php
 msgid "Name (%s)"

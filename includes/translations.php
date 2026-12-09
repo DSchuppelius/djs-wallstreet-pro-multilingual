@@ -15,7 +15,8 @@ defined('ABSPATH') or die('Hm, Are you ok?');
 //   strings   Woerterbuch [Quelltext => Uebersetzung] fuer den Inhalt
 //   manual    von Hand geaenderte Eintraege [Quelltext => true] - maschinelle Laeufe lassen sie stehen
 //   code      Sonderersetzungen im Script [Quellcode => Ersatz]
-// Die uebersetzte Kurzadresse liegt zusaetzlich einzeln in _djs_ml_slug_<sprache>, damit sie sich abfragen laesst.
+// Die uebersetzte Kurzadresse liegt zusaetzlich einzeln in _djs_ml_slug_<sprache>, das Kennzeichen
+// "Uebersetzung gilt" in _djs_ml_on_<sprache> - beides, damit es sich abfragen laesst.
 
 function djs_ml_translation_defaults(): array {
     return ["title" => "", "slug" => "", "menu_title" => "", "text" => "", "keywords" => "", "strings" => [], "manual" => [], "code" => []];
@@ -51,6 +52,12 @@ function djs_ml_save_translation(int $post_id, string $lang, array $data): void 
 
     update_post_meta($post_id, DJS_ML_META_PREFIX . $lang, wp_slash($data));
     update_post_meta($post_id, "_djs_ml_slug_" . $lang, $data["slug"]);
+    // Kennzeichen "gilt" einzeln, damit Abfragen danach filtern koennen (Sitemap).
+    if ($data["title"] !== "") {
+        update_post_meta($post_id, "_djs_ml_on_" . $lang, "1");
+    } else {
+        delete_post_meta($post_id, "_djs_ml_on_" . $lang);
+    }
     do_action("djs_ml_translation_saved", $post_id, $lang, $data);
 }
 

@@ -10,12 +10,15 @@
 defined('ABSPATH') or die('Hm, Are you ok?');
 
 // Uebersetzt Inhalte anhand eines Woerterbuchs [Quelltext => Uebersetzung], ohne den Aufbau
-// anzufassen: Textknoten und einige Attribute im HTML, Zeichenketten im JavaScript.
+// anzufassen: Textknoten, Saetze mit Auszeichnung und einige Attribute im HTML, Zeichenketten im
+// JavaScript.
 // Dieselbe Zerlegung liefert auch die Liste der uebersetzbaren Texte (candidates), damit
 // Auslesen und Ersetzen nie auseinanderlaufen.
 final class DJS_ML_Translator {
     const ATTRIBUTES = ["placeholder", "title", "alt", "aria-label", "data-title", "data-label"];
     const SKIP_TEXT_IN = ["code", "pre", "kbd", "samp", "textarea"];
+    // Auszeichnung im Fliesstext: Ein Satz mit solchen Elementen bleibt ein Eintrag (siehe units).
+    const INLINE = ["a", "abbr", "b", "bdi", "cite", "code", "dfn", "em", "i", "kbd", "mark", "q", "s", "samp", "small", "span", "strong", "sub", "sup", "u", "var"];
     // Aufrufe, deren Zeichenkette nie sichtbarer Text ist.
     const JS_TECH_CALLS = "getElementById|querySelector|querySelectorAll|addEventListener|removeEventListener|createElement|createElementNS|createEvent|getAttribute|setAttribute|removeAttribute|hasAttribute|closest|matches|getContext|getElementsByClassName|getElementsByTagName|classList\\.(?:add|remove|toggle|contains)|getItem|setItem|removeItem|getPropertyValue|setProperty|dispatchEvent|CustomEvent|Event|require|split|join|padStart|padEnd|RegExp|toFixed|charAt|substr|substring|slice";
     const JS_TECH_WORDS = ["div", "span", "p", "a", "button", "input", "select", "option", "label", "form", "table", "thead", "tbody", "tfoot", "tr", "th", "td", "pre", "strong", "em", "ul", "ol", "li", "svg", "path", "g", "rect", "line", "circle", "text", "canvas", "figure", "img", "small", "sup", "sub", "br", "hr", "h2", "h3", "h4", "fieldset", "legend", "textarea", "polyline", "polygon", "title", "tspan", "defs", "use", "click", "change", "submit", "keydown", "keyup", "keypress", "focus", "blur", "load", "resize", "scroll", "none", "block", "flex", "grid", "inline", "hidden", "visible", "number", "string", "object", "function", "undefined", "boolean", "checkbox", "radio", "range", "color", "type", "class", "style", "id", "name", "value", "href", "src", "role", "true", "false", "null", "ok", "warn", "error", "info", "start", "end", "middle", "left", "right", "center", "top", "bottom", "auto", "px", "em", "rem", "copy", "data", "for", "tabindex", "disabled", "checked", "selected", "width", "height", "fill", "stroke", "transform", "viewBox", "points", "use strict", "utf-8", "text/csv", "text/plain", "application/json", "download", "polite", "bold", "normal", "italic", "round", "butt", "square", "currentColor", "transparent", "evenodd", "nonzero", "POST", "GET", "json", "row", "col", "list", "bar", "pie", "doughnut", "radar"];
@@ -82,6 +85,112 @@ final class DJS_ML_Translator {
             $out[] = ["tag", $tag, $name, $m[1] === "/"];
         }
         return $out;
+    }
+
+    // Fasst Text mit Auszeichnung mittendrin zu einem Satz zusammen. Aus
+    //   <strong>Hinweis:</strong> Der Wert gilt <em>pro Jahr</em>.
+    // wird der Eintrag "<1>Hinweis:</1> Der Wert gilt <2>pro Jahr</2>." - die Elemente stehen als
+    // nummerierte Platzhalter im Text, ihre Attribute bleiben draussen. Die Uebersetzung darf die
+    // Platzhalter umstellen, muss aber jeden genau einmal enthalten.
+    // Ergebnis: die Liste aus segments, Saetze darin als ["phrase", eintrag, rand vorn, rand hinten, tags, teile]
+    // mit tags = [nummer => [oeffnend roh, schliessend roh]].
+    public static function units(array $segments): array {
+        $out = [];
+        $run = [];
+        $block = 0;
+        $flush = static function () use (&$out, &$run): void {
+            if ($run) {
+                $phrase = self::phrase($run);
+                if ($phrase) {
+                    $out[] = $phrase;
+                } else {
+                    array_push($out, ...$run);
+                }
+                $run = [];
+            }
+        };
+        foreach ($segments as $seg) {
+            if ($seg[0] === "tag" && ($seg[2] === "pre" || $seg[2] === "textarea")) {
+                $block = max(0, $block + ($seg[3] ? -1 : 1));
+            }
+            if ($block === 0 && ($seg[0] === "text" || ($seg[0] === "tag" && in_array($seg[2], self::INLINE, true)))) {
+                $run[] = $seg;
+            } else {
+                $flush();
+                $out[] = $seg;
+            }
+        }
+        $flush();
+        return $out;
+    }
+
+    // Ein Satz ist es nur, wenn Text ausserhalb der Auszeichnung steht - zwei Knoepfe oder zwei
+    // Spalten nebeneinander (<span>Breite</span><span>Hoehe</span>) bleiben einzelne Eintraege.
+    private static function phrase(array $run): ?array {
+        $key = "";
+        $tags = [];
+        $stack = [];
+        $number = 0;
+        $outside = false;
+        $inside = false;
+        foreach ($run as $seg) {
+            if ($seg[0] === "text") {
+                $text = html_entity_decode($seg[1], ENT_QUOTES | ENT_HTML5, "UTF-8");
+                if (preg_match('~</?\d+>~', $text)) {
+                    return null;
+                }
+                if (self::has_words($text)) {
+                    $outside = $outside || !$stack;
+                }
+                $inside = $inside || ($stack && trim($text) !== "");
+                $key .= $text;
+            } elseif (!$seg[3]) {
+                if (substr($seg[1], -2) === "/>") {
+                    return null;
+                }
+                $stack[] = [++$number, $seg[2]];
+                $tags[$number] = [$seg[1], ""];
+                $key .= "<" . $number . ">";
+            } else {
+                $open = array_pop($stack);
+                if (!$open || $open[1] !== $seg[2]) {
+                    return null;
+                }
+                $tags[$open[0]][1] = $seg[1];
+                $key .= "</" . $open[0] . ">";
+            }
+        }
+        if ($stack || !$tags || !$outside || !$inside) {
+            return null;
+        }
+        preg_match('~^(\s*)(.*?)(\s*)$~su', $key, $m);
+        return ["phrase", (string) preg_replace('~\s+~u', " ", $m[2]), $m[1], $m[3], $tags, $run];
+    }
+
+    // Enthaelt die Uebersetzung eines Satzes dieselben Platzhalter wie die Quelle, jeden einmal und
+    // richtig geschachtelt? Texte ohne Platzhalter in der Quelle sind immer in Ordnung.
+    public static function placeholders_match(string $source, string $translation): bool {
+        preg_match_all('~<(/?)(\d+)>~', $source, $a);
+        if (!$a[0]) {
+            return true;
+        }
+        preg_match_all('~<(/?)(\d+)>~', $translation, $b, PREG_SET_ORDER);
+        $want = $a[0];
+        $have = array_column($b, 0);
+        sort($want);
+        sort($have);
+        if ($want !== $have) {
+            return false;
+        }
+        $stack = [];
+        foreach ($b as $tag) {
+            if ($tag[1] === "") {
+                $stack[] = $tag[2];
+            } elseif (array_pop($stack) !== $tag[2]) {
+                return false;
+            }
+        }
+        return !$stack;
     }
 
     private static function is_js(string $open_tag): bool {
@@ -266,8 +375,18 @@ final class DJS_ML_Translator {
             $found[$text]["check"] = $found[$text]["check"] || $check;
         };
         $skip = 0;
-        foreach (self::segments($html) as $seg) {
-            if ($seg[0] === "text") {
+        foreach (self::units(self::segments($html)) as $seg) {
+            if ($seg[0] === "phrase") {
+                $add($seg[1], "html");
+                foreach ($seg[4] as $pair) {
+                    foreach (self::attributes($pair[0]) as $attr) {
+                        $text = trim(html_entity_decode($attr[2], ENT_QUOTES | ENT_HTML5, "UTF-8"));
+                        if (self::has_words($text)) {
+                            $add($text, "attr");
+                        }
+                    }
+                }
+            } elseif ($seg[0] === "text") {
                 $text = trim(html_entity_decode($seg[1], ENT_QUOTES | ENT_HTML5, "UTF-8"));
                 if ($skip === 0 && self::has_words($text)) {
                     $add($text, "html");
@@ -329,7 +448,39 @@ final class DJS_ML_Translator {
     public static function translate(string $html, array $dict, string $from_tag = "de-DE", string $to_tag = "en-US", array $code = []): string {
         $out = "";
         $skip = 0;
-        foreach (self::segments($html) as $seg) {
+        $tag = static function (string $tag) use ($dict): string {
+            foreach (self::attributes($tag) as $attr) {
+                $hit = self::lookup($dict, html_entity_decode($attr[2], ENT_QUOTES | ENT_HTML5, "UTF-8"));
+                if ($hit !== null) {
+                    $tag = str_replace($attr[0], " " . $attr[1] . "=" . $attr[3] . esc_attr($hit) . $attr[3], $tag);
+                }
+            }
+            return $tag;
+        };
+        $units = [];
+        foreach (self::units(self::segments($html)) as $unit) {
+            if ($unit[0] !== "phrase") {
+                $units[] = $unit;
+                continue;
+            }
+            $hit = isset($dict[$unit[1]]) && $dict[$unit[1]] !== "" ? (string) $dict[$unit[1]] : null;
+            if ($hit === null || !self::placeholders_match($unit[1], $hit)) {
+                // Ohne Eintrag fuer den Satz gelten die Eintraege seiner Teile (aeltere Woerterbuecher).
+                array_push($units, ...$unit[5]);
+                continue;
+            }
+            $text = "";
+            foreach (preg_split('~(</?\d+>)~', $hit, -1, PREG_SPLIT_DELIM_CAPTURE) as $k => $part) {
+                if ($k % 2 === 0) {
+                    $text .= esc_html($part);
+                } else {
+                    $pair = $unit[4][(int) trim($part, "</>")];
+                    $text .= $part[1] === "/" ? $pair[1] : $tag($pair[0]);
+                }
+            }
+            $units[] = ["raw", $unit[2] . $text . $unit[3]];
+        }
+        foreach ($units as $seg) {
             if ($seg[0] === "text") {
                 $core = trim($seg[1]);
                 $hit = $skip === 0 && $core !== "" ? self::lookup($dict, html_entity_decode($core, ENT_QUOTES | ENT_HTML5, "UTF-8")) : null;
@@ -338,14 +489,7 @@ final class DJS_ML_Translator {
                 if (in_array($seg[2], self::SKIP_TEXT_IN, true)) {
                     $skip = max(0, $skip + ($seg[3] ? -1 : 1));
                 }
-                $tag = $seg[1];
-                foreach (self::attributes($tag) as $attr) {
-                    $hit = self::lookup($dict, html_entity_decode($attr[2], ENT_QUOTES | ENT_HTML5, "UTF-8"));
-                    if ($hit !== null) {
-                        $tag = str_replace($attr[0], " " . $attr[1] . "=" . $attr[3] . esc_attr($hit) . $attr[3], $tag);
-                    }
-                }
-                $out .= $tag;
+                $out .= $tag($seg[1]);
             } elseif ($seg[0] === "script") {
                 $out .= $seg[1] . (self::is_js($seg[1]) ? self::translate_js($code ? strtr($seg[2], $code) : $seg[2], $dict, $from_tag, $to_tag) : $seg[2]) . $seg[3];
             } elseif ($seg[0] === "style") {

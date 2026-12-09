@@ -16,8 +16,9 @@ defined('ABSPATH') or die('Hm, Are you ok?');
 
 const DJS_ML_TRANSLATE_PAGE = "djs-ml-translate";
 
-function djs_ml_translate_url(string $lang, int $post_id = 0): string {
-    return add_query_arg(array_filter(["post_type" => djs_ml_tool_type(), "page" => DJS_ML_TRANSLATE_PAGE, "lang" => $lang, "post" => $post_id]), admin_url("edit.php"));
+// $target: Nummer eines Tools oder "texts" fuer die Texte aus den Einstellungen.
+function djs_ml_translate_url(string $lang, $target = 0): string {
+    return add_query_arg(array_filter(["post_type" => djs_ml_tool_type(), "page" => DJS_ML_TRANSLATE_PAGE, "lang" => $lang, "post" => is_int($target) ? $target : 0, "view" => is_string($target) ? $target : ""]), admin_url("edit.php"));
 }
 
 // Sprache der Seite aus der Anfrage; ohne Angabe die erste weitere Sprache.
@@ -98,7 +99,9 @@ function djs_ml_translate_page(): void {
     $lang = djs_ml_translate_lang();
     $post = get_post((int) ($_GET["post"] ?? 0));
     echo '<div class="wrap djs-ml">';
-    if ($post && $post->post_type === djs_ml_tool_type()) {
+    if (($_GET["view"] ?? "") === "texts" && current_user_can("manage_options")) {
+        djs_ml_translate_page_texts($lang);
+    } elseif ($post && $post->post_type === djs_ml_tool_type()) {
         if (!current_user_can("edit_post", $post->ID)) {
             wp_die(esc_html__("You are not allowed to edit this translation.", DJS_ML_PLUGIN));
         }
@@ -109,7 +112,7 @@ function djs_ml_translate_page(): void {
     echo '</div>';
 }
 
-function djs_ml_translate_language_tabs(string $lang, int $post_id = 0): void {
+function djs_ml_translate_language_tabs(string $lang, $post_id = 0): void {
     $extra = djs_ml_extra_languages();
     if (count($extra) < 2) {
         return;
@@ -126,6 +129,12 @@ function djs_ml_translate_page_list(string $lang): void {
     $languages = djs_ml_languages();
     echo '<h1>' . esc_html__("Translations of the tools", DJS_ML_PLUGIN) . '</h1>';
     djs_ml_translate_language_tabs($lang);
+    if (djs_ml_option_texts() && current_user_can("manage_options")) {
+        $done = count(djs_ml_option_translations($lang), COUNT_RECURSIVE) - count(djs_ml_option_translations($lang));
+        printf('<p><a class="button" href="%s">%s</a> <span class="description">%s</span></p>', esc_url(djs_ml_translate_url($lang, "texts")), esc_html__("Texts from the settings", DJS_ML_PLUGIN),
+            /* translators: %d: number of translated texts */
+            esc_html(sprintf(__("Titles and introductions of the toolbox, notice below the tools - %d translated.", DJS_ML_PLUGIN), $done)));
+    }
     printf('<table class="widefat striped" style="margin-top:1rem"><thead><tr><th>%s</th><th>%s</th><th>%s</th></tr></thead><tbody>',
         esc_html__("Tool", DJS_ML_PLUGIN), esc_html(sprintf(/* translators: %s: name of a language */ __("Title (%s)", DJS_ML_PLUGIN), $languages[$lang]["name"])), esc_html__("Texts", DJS_ML_PLUGIN));
     $tools = get_posts(["post_type" => djs_ml_tool_type(), "post_status" => ["publish", "future", "draft", "pending", "private"], "posts_per_page" => -1, "orderby" => "title", "order" => "ASC"]);
@@ -191,7 +200,7 @@ function djs_ml_translate_page_tool(WP_Post $post, string $lang): void {
 
     printf('<h2>%s</h2><p>%s</p>', esc_html__("Texts of the content", DJS_ML_PLUGIN), esc_html(sprintf(
         /* translators: 1: number of texts, 2: number of texts without translation */
-        __('%1$d texts, %2$d of them open. An empty field keeps the text of the main language. Texts from a script: translate only what visitors read, and leave names of settings or states empty.', DJS_ML_PLUGIN),
+        __('%1$d texts, %2$d of them open. An empty field keeps the text of the main language. Texts from a script: translate only what visitors read, and leave names of settings or states empty. Numbered marks such as <1>…</1> stand for formatting or a link inside a sentence: keep each of them once, around the matching words.', DJS_ML_PLUGIN),
         count($candidates), $open
     )));
     printf('<p><label><input type="checkbox" id="djs-ml-only-open"> %s</label> &nbsp; <input type="search" id="djs-ml-filter" placeholder="%s" class="regular-text"></p>',
@@ -207,12 +216,17 @@ function djs_ml_translate_page_tool(WP_Post $post, string $lang): void {
         printf('<tr class="%s"><td><code>%s</code></td><td><textarea rows="%d" data-source="%s">%s</textarea></td><td>%s</td></tr>',
             esc_attr($class), esc_html($shown), $lines, esc_attr($source), esc_textarea($value), $badges);
     };
+    $broken = 0;
     foreach ($candidates as $source => $info) {
         $source = (string) $source;
         $value = (string) ($tr["strings"][$source] ?? "");
         $badges = esc_html(implode(", ", array_map(static fn($w) => $where_labels[$w] ?? $w, $info["where"])));
         if ($info["check"]) {
             $badges .= ' <span class="dashicons dashicons-warning" style="color:#b32d2e" title="' . esc_attr__("The script compares this text or uses it as a key. Check the tool after translating it.", DJS_ML_PLUGIN) . '"></span>';
+        }
+        if ($value !== "" && !DJS_ML_Translator::placeholders_match($source, $value)) {
+            $badges .= ' <span class="dashicons dashicons-dismiss" style="color:#b32d2e" title="' . esc_attr__("The numbered marks do not match the source - this translation is not used.", DJS_ML_PLUGIN) . '"></span>';
+            $broken++;
         }
         if (!empty($tr["manual"][$source])) {
             $badges .= ' <span class="dashicons dashicons-edit" title="' . esc_attr__("Edited by hand - machine translation leaves it alone.", DJS_ML_PLUGIN) . '"></span>';
@@ -223,6 +237,10 @@ function djs_ml_translate_page_tool(WP_Post $post, string $lang): void {
         $row((string) $source, (string) $value, esc_html__("no longer in the content", DJS_ML_PLUGIN), "djs-ml--stale");
     }
     echo '</tbody></table>';
+    if ($broken) {
+        /* translators: %d: number of translations */
+        echo '<div class="notice notice-error inline"><p>' . esc_html(sprintf(__("Translations that are not used because their numbered marks do not match the source: %d", DJS_ML_PLUGIN), $broken)) . '</p></div>';
+    }
 
     printf('<h2>%s</h2><p>%s</p><textarea name="code" rows="6" class="large-text code" spellcheck="false">%s</textarea>',
         esc_html__("Script replacements", DJS_ML_PLUGIN),
@@ -259,6 +277,57 @@ function djs_ml_translate_page_tool(WP_Post $post, string $lang): void {
     </script>
     <?php
 }
+
+// ---------- Texte aus Einstellungen ----------
+
+function djs_ml_translate_page_texts(string $lang): void {
+    $languages = djs_ml_languages();
+    echo '<h1>' . esc_html__("Texts from the settings", DJS_ML_PLUGIN) . '</h1>';
+    djs_ml_translate_language_tabs($lang, "texts");
+    if (!empty($_GET["saved"])) {
+        echo '<div class="notice notice-success is-dismissible"><p>' . esc_html__("Translation saved.", DJS_ML_PLUGIN) . '</p></div>';
+    }
+    printf('<p><a href="%s">%s</a></p><p>%s</p>', esc_url(djs_ml_translate_url($lang)), esc_html__("All tools", DJS_ML_PLUGIN),
+        esc_html__("An empty field keeps the text of the main language. Fields that are empty in the settings show the default text of the plugin, which follows the language by itself.", DJS_ML_PLUGIN));
+    echo '<form method="post" action="' . esc_url(admin_url("admin-post.php")) . '">';
+    wp_nonce_field("djs_ml_save_texts_" . $lang);
+    printf('<input type="hidden" name="action" value="djs_ml_save_texts"><input type="hidden" name="lang" value="%s">', esc_attr($lang));
+    foreach (djs_ml_option_texts() as $option => $group) {
+        // Die Quelle ist die Option, wie sie gespeichert ist - im Backend greift die Uebersetzung nicht.
+        $source = get_option($option, []);
+        $source = is_array($source) ? $source : [];
+        $have = djs_ml_option_translations($lang, $option);
+        printf('<h2>%s</h2><table class="form-table" role="presentation"><tbody>', esc_html($group["title"]));
+        foreach ((array) call_user_func($group["fields"]) as $key => $field) {
+            $id = "djs-ml-" . sanitize_html_class($option . "-" . $key);
+            $name = sprintf("texts[%s][%s]", $option, $key);
+            $value = (string) ($have[$key] ?? "");
+            $original = trim((string) ($source[$key] ?? ""));
+            printf('<tr><th scope="row"><label for="%s">%s</label></th><td>', esc_attr($id), esc_html($field[0]));
+            if (($field[1] ?? "text") === "textarea") {
+                printf('<textarea class="large-text" rows="4" id="%s" name="%s">%s</textarea>', esc_attr($id), esc_attr($name), esc_textarea($value));
+            } else {
+                printf('<input type="text" class="large-text" id="%s" name="%s" value="%s">', esc_attr($id), esc_attr($name), esc_attr($value));
+            }
+            printf('<p class="description">%s: %s</p></td></tr>', esc_html($languages[djs_ml_default()]["name"]),
+                $original !== "" ? '<code style="white-space:pre-wrap">' . esc_html($original) . '</code>' : esc_html__("empty (default text)", DJS_ML_PLUGIN));
+        }
+        echo '</tbody></table>';
+    }
+    submit_button(__("Save translation", DJS_ML_PLUGIN));
+    echo '</form>';
+}
+
+add_action("admin_post_djs_ml_save_texts", function (): void {
+    $lang = sanitize_key($_POST["lang"] ?? "");
+    if (!isset(djs_ml_extra_languages()[$lang]) || !current_user_can("manage_options")) {
+        wp_die(esc_html__("You are not allowed to edit this translation.", DJS_ML_PLUGIN));
+    }
+    check_admin_referer("djs_ml_save_texts_" . $lang);
+    djs_ml_save_option_translations($lang, isset($_POST["texts"]) && is_array($_POST["texts"]) ? wp_unslash($_POST["texts"]) : []);
+    wp_safe_redirect(add_query_arg("saved", 1, djs_ml_translate_url($lang, "texts")));
+    exit;
+});
 
 // ---------- Bereiche ----------
 

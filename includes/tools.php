@@ -17,6 +17,11 @@ function djs_ml_tool_type(): string {
     return defined("TOOL_POST_TYPE") ? TOOL_POST_TYPE : "wallstreet_tool";
 }
 
+// Option mit den Einstellungen der Toolbox (das Post-Types-Plugin laedt nach diesem).
+function djs_ml_tool_options(): string {
+    return defined("DJS_TOOL_OPTIONS") ? DJS_TOOL_OPTIONS : "wallstreet_pro_options";
+}
+
 function djs_ml_tool_taxonomy(): string {
     return defined("TOOL_TAXONOMY") ? TOOL_TAXONOMY : "wallstreet_tool_area";
 }
@@ -136,6 +141,29 @@ add_filter("get_" . djs_ml_tool_taxonomy(), function ($term) {
     return $term;
 }, 20);
 
+// Sitemap je Sprache: Tools und ihre Bereiche.
+add_filter("djs_ml_translated_post_types", static fn($types) => array_merge((array) $types, [djs_ml_tool_type()]));
+add_filter("djs_ml_translated_taxonomies", static fn($taxonomies) => array_merge((array) $taxonomies, [djs_ml_tool_taxonomy()]));
+
+// ---------- Texte aus den Einstellungen der Toolbox ----------
+
+// Alle Textfelder der Einstellungen (Titel, Einleitungen, Hinweis, Adressen von Lizenz und
+// Nutzungshinweisen) - bis auf die Liste der Bereiche mit strengem Hinweis, die Kurzadressen fuehrt.
+function djs_ml_tool_setting_texts(): array {
+    $texts = [];
+    if (function_exists("djs_tool_settings_fields")) {
+        foreach (djs_tool_settings_fields() as $section) {
+            foreach ($section["fields"] as $key => $field) {
+                if (in_array($field[0], ["text", "textarea"], true) && $key !== "tool_notice_strict_areas") {
+                    $texts[$key] = [$section["title"] . ": " . $field[1], $field[0]];
+                }
+            }
+        }
+    }
+    return $texts;
+}
+djs_ml_register_option_texts(djs_ml_tool_options(), "Toolbox", "djs_ml_tool_setting_texts");
+
 // ---------- Katalog-Index (Post-Types-Plugin) ----------
 
 // Der Index gilt fuer alle Sprachen und wird in der Hauptsprache gebaut - auch wenn der Aufruf,
@@ -183,12 +211,24 @@ add_filter("djs_tools_area_i18n", function ($i18n, $term) {
 // Sprache, in der der Katalog seine Eintraege zeigt ("" = wie gespeichert).
 add_filter("djs_tools_language", static fn($lang) => djs_ml_is_default() ? $lang : djs_ml_current());
 
-// Sprachfelder der Seite: Adressen von Toolbox und Databox je Sprache. Andere Seiten des Netzwerks
+// Sprachfelder der Seite: Adressen und Titel von Toolbox und Databox je Sprache. Andere Seiten des Netzwerks
 // lesen daraus den Weg zur gemeinsamen Toolbox in der aufgerufenen Sprache.
 add_filter("djs_tools_site_i18n", function ($i18n, $record) {
     $i18n = (array) $i18n;
     foreach (array_keys(djs_ml_extra_languages()) as $code) {
-        $i18n[$code] = ["archives" => array_map(static fn($url) => djs_ml_url((string) $url, $code), (array) ($record["archives"] ?? []))];
+        $texts = djs_ml_option_translations($code, djs_ml_tool_options());
+        // Titel von Toolbox und Databox, soweit uebersetzt - in der Reihenfolge von "titles" im Eintrag der Seite.
+        $kinds = array_keys((array) ($record["titles"] ?? []));
+        $titles = [];
+        foreach (["tool_archive_title", "tool_data_title"] as $n => $field) {
+            if (isset($kinds[$n]) && ($texts[$field] ?? "") !== "") {
+                $titles[$kinds[$n]] = (string) $texts[$field];
+            }
+        }
+        $i18n[$code] = [
+            "archives" => array_map(static fn($url) => djs_ml_url((string) $url, $code), (array) ($record["archives"] ?? [])),
+            "titles" => $titles,
+        ];
     }
     return $i18n;
 }, 10, 2);
@@ -208,6 +248,7 @@ add_action("djs_ml_translation_saved", static function (int $post_id): void {
     }
 });
 add_action("djs_ml_term_translation_saved", "djs_ml_tools_index_outdated");
+add_action("djs_ml_option_texts_saved", "djs_ml_tools_index_outdated");
 
 // Andere Sprachen oder eine andere Adressform: Die Adressen im Index stimmen nicht mehr. Er wird
 // beim naechsten Aufruf neu gebaut (nicht in diesem - hier gelten noch die alten Einstellungen).

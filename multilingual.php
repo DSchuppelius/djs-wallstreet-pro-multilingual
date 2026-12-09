@@ -58,6 +58,8 @@ if (!class_exists('DJS_Wallstreet_Pro_Multilingual') && class_exists('DJS_Base')
             require($this->includes_dir . "routing.php");
             require($this->includes_dir . "translator.php");
             require($this->includes_dir . "translations.php");
+            require($this->includes_dir . "options.php");
+            require($this->includes_dir . "sitemaps.php");
             require($this->includes_dir . "tools.php");
             if (is_admin()) {
                 require($this->includes_dir . "admin/settings.php");
