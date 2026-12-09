@@ -143,10 +143,7 @@ function djs_ml_settings_page(): void {
                         ?>
                         <p class="description"><?php echo esc_html__("Subdomains need a DNS entry and a certificate for every language, and they must reach this WordPress installation.", DJS_ML_PLUGIN); ?></p>
                         <?php if (is_multisite()) {
-                            $ready = defined("DJS_ML_SUNRISE");
-                            printf('<p class="description"><span class="dashicons dashicons-%s" style="color:%s"></span> %s</p>', $ready ? "yes-alt" : "warning", $ready ? "#00a32a" : "#dba617",
-                                $ready ? esc_html__("Network: the drop-in sunrise.php of this plugin is active, language subdomains are assigned to their site.", DJS_ML_PLUGIN)
-                                       : esc_html__("Network: subdomains additionally need the drop-in. Copy dropin/sunrise.php of this plugin to wp-content/sunrise.php (or merge it into an existing one) and add define('SUNRISE', true); to wp-config.php.", DJS_ML_PLUGIN));
+                            djs_ml_dropin_notice(false);
                         } ?>
                     </fieldset></td>
                 </tr>

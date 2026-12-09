@@ -2,10 +2,10 @@
 
 Multilingual support for sites running the DJS-Wallstreet-Pro theme and its plugins.
 
-**Status: early version (0.5.0).** Tested on a local single site and a local multisite network, not yet used in production.
+**Status: early version (0.5.1).** Tested on a local single site and a local multisite network, not yet used in production.
 
 -   **Contributors:** DSchuppelius
--   **Version:** 0.5.0
+-   **Version:** 0.5.1
 -   **Requires Plugins:** djs-wallstreet-pro-core; for the tools DJS-Wallstreet-Pro Post-Types 1.23.0 or newer
 -   **License:** GNU General Public License v3 or later
 -   **License URI:** http://www.gnu.org/licenses/gpl.html
@@ -69,7 +69,7 @@ The sitemap of WordPress is served per language: `example.org/en/wp-sitemap.xml`
 
 ## Subdomains in a multisite network
 
-WordPress looks up the site by its domain before plugins are loaded. For `en.example.org` to reach the site `example.org`, copy `dropin/sunrise.php` to `wp-content/sunrise.php` (or merge it into an existing one) and add `define('SUNRISE', true);` to `wp-config.php`. DNS and the TLS certificate must cover the language subdomains.
+WordPress looks up the site by its domain before plugins are loaded. For `en.example.org` to reach the site `example.org`, WordPress needs the drop-in `wp-content/sunrise.php` and the line `define('SUNRISE', true);` in `wp-config.php`. *Network Admin > Settings > Languages* shows the state and installs the drop-in with one button: a small file that loads `dropin/sunrise.php` of this plugin, so it stays current with the plugin. An existing `sunrise.php` of something else is never overwritten - merge the file into it by hand. The line in `wp-config.php` stays a manual step. DNS and the TLS certificate must cover the language subdomains.
 
 ## Export and import
 
