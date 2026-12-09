@@ -1,5 +1,9 @@
 ### Versionhistory
 
+#### Version 0.8.1:
+    1. Jetpack: the robots.txt of a further language no longer names the news sitemap, which
+       does not exist there
+
 #### Version 0.8.0:
     1. Own sitemap per language: sitemap.xml under the address of a further language lists
        start page, overviews, posts and terms of that language with their versions in the other
