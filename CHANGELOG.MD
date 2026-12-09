@@ -5,9 +5,10 @@
        start page, overviews, posts and terms of that language with their versions in the other
        languages (hreflang). It works whoever serves the sitemap of the main language - with
        Jetpack the address of a language showed the sitemap of the main language before
-    2. Cookie notice of the plugin GDPR Framework: heading, message, buttons and link text get
+    2. Jetpack: the addresses of all further languages are added to its sitemap as well
+    3. Cookie notice of the plugin GDPR Framework: heading, message, buttons and link text get
        a translation per language under "Settings, menus and widgets"
-    3. That page groups options with the same title into one box (site title and tagline,
+    4. That page groups options with the same title into one box (site title and tagline,
        the texts of the cookie notice)
 
 #### Version 0.7.0:

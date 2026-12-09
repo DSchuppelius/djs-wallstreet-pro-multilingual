@@ -189,3 +189,29 @@ add_action("djs_ml_translation_saved", static function (): void {
         delete_transient("djs_ml_sitemap_" . $code);
     }
 });
+
+// ---------- Jetpack ----------
+
+// Die Sitemap von Jetpack entsteht im Hintergrund und kennt keine Sprachen. Sie bekommt die
+// Adressen aller weiteren Sprachen dazu - so stehen sie auch in der Sitemap der Hauptsprache.
+add_filter("jetpack_page_sitemap_other_urls", static function ($urls) {
+    static $extra = null;
+    if ($extra === null) {
+        $extra = [];
+        foreach (array_keys(djs_ml_extra_languages()) as $code) {
+            $entries = djs_ml_sitemap_entries($code);
+            // Eine Sprache ohne einen einzigen uebersetzten Beitrag bleibt draussen.
+            if (!array_filter($entries, static fn($entry) => $entry["lastmod"] !== "")) {
+                continue;
+            }
+            foreach ($entries as $entry) {
+                $url = ["loc" => esc_url_raw($entry["loc"])];
+                if ($entry["lastmod"] !== "") {
+                    $url["lastmod"] = gmdate('Y-m-d\TH:i:s\Z', (int) strtotime($entry["lastmod"]));
+                }
+                $extra[] = $url;
+            }
+        }
+    }
+    return array_merge((array) $urls, $extra);
+});
