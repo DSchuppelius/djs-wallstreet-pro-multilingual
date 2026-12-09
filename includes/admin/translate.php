@@ -226,14 +226,18 @@ function djs_ml_translate_page_list(string $lang): void {
     $texts_total = 0;
     $texts_done = 0;
     foreach (djs_ml_option_texts() as $option => $group) {
-        $source = get_option($option, []);
         $have = djs_ml_option_translations($lang, $option);
         foreach (array_keys((array) call_user_func($group["fields"])) as $key) {
-            if (is_array($source) && trim((string) ($source[$key] ?? "")) !== "") {
+            if (djs_ml_option_source($option, (string) $key) !== "") {
                 $texts_total++;
                 $texts_done += ($have[$key] ?? "") !== "" ? 1 : 0;
             }
         }
+    }
+    $strings = djs_ml_frame_strings($lang);
+    foreach (djs_ml_frame_sources() as $group) {
+        $texts_total += count($group["texts"]);
+        $texts_done += count(array_intersect_key($group["texts"], $strings));
     }
     $card = static function (string $label, int $done, int $total, array $links = []): void {
         $html = "";
@@ -258,7 +262,7 @@ function djs_ml_translate_page_list(string $lang): void {
         $card(__("Categories and terms", DJS_ML_PLUGIN), $terms_done, count($terms), $links);
     }
     if (djs_ml_option_texts()) {
-        $card(__("Texts from the settings", DJS_ML_PLUGIN), $texts_done, $texts_total, $admin ? [djs_ml_translate_url($lang, "texts") => __("Translate", DJS_ML_PLUGIN)] : []);
+        $card(__("Settings, menus and widgets", DJS_ML_PLUGIN), $texts_done, $texts_total, $admin ? [djs_ml_translate_url($lang, "texts") => __("Translate", DJS_ML_PLUGIN)] : []);
     }
     echo '</div>';
 
@@ -480,11 +484,16 @@ add_action("admin_post_djs_ml_import", function (): void {
 
 function djs_ml_translate_page_texts(string $lang): void {
     $languages = djs_ml_languages();
-    echo '<h1>' . esc_html__("Texts from the settings", DJS_ML_PLUGIN) . '</h1>';
+    echo '<h1>' . esc_html__("Settings, menus and widgets", DJS_ML_PLUGIN) . '</h1>';
     djs_ml_translate_nav($lang);
     djs_ml_translate_language_tabs($lang, "texts");
     if (!empty($_GET["saved"])) {
         echo '<div class="notice notice-success is-dismissible"><p>' . esc_html__("Translation saved.", DJS_ML_PLUGIN) . '</p></div>';
+    }
+    if (!djs_ml_customizer_fields() && current_user_can("customize")) {
+        printf('<div class="notice notice-info"><p>%s <a href="%s">%s</a></p></div>',
+            esc_html__("Site title, tagline and the texts of theme and plugins from the Customizer appear here once the Customizer has been opened: only then the plugin learns which of its fields hold text.", DJS_ML_PLUGIN),
+            esc_url(admin_url("customize.php")), esc_html__("Open the Customizer", DJS_ML_PLUGIN));
     }
     echo '<p class="description">' . esc_html__("An empty field keeps the text of the main language. Fields that are empty in the settings show the default text of the plugin, which follows the language by itself.", DJS_ML_PLUGIN) . '</p>';
     echo '<form method="post" action="' . esc_url(admin_url("admin-post.php")) . '">';
@@ -492,16 +501,18 @@ function djs_ml_translate_page_texts(string $lang): void {
     printf('<input type="hidden" name="action" value="djs_ml_save_texts"><input type="hidden" name="lang" value="%s">', esc_attr($lang));
     foreach (djs_ml_option_texts() as $option => $group) {
         // Die Quelle ist die Option, wie sie gespeichert ist - im Backend greift die Uebersetzung nicht.
-        $source = get_option($option, []);
-        $source = is_array($source) ? $source : [];
         $have = djs_ml_option_translations($lang, $option);
+        $fields = (array) call_user_func($group["fields"]);
+        if (!$fields) {
+            continue;
+        }
         printf('<div class="djs-ml-box"><h2>%s</h2><div class="djs-ml-box__body"><table class="djs-ml-pairs"><thead><tr><th></th><th>%s</th><th>%s</th></tr></thead><tbody>',
             esc_html($group["title"]), esc_html($languages[djs_ml_default()]["name"]), esc_html($languages[$lang]["name"]));
-        foreach ((array) call_user_func($group["fields"]) as $key => $field) {
+        foreach ($fields as $key => $field) {
             $id = "djs-ml-" . sanitize_html_class($option . "-" . $key);
             $name = sprintf("texts[%s][%s]", $option, $key);
             $value = (string) ($have[$key] ?? "");
-            $original = trim((string) ($source[$key] ?? ""));
+            $original = djs_ml_option_source($option, (string) $key);
             printf('<tr><th scope="row"><label for="%s">%s</label></th><td class="djs-ml-source">%s</td><td>', esc_attr($id), esc_html($field[0]),
                 $original !== "" ? esc_html($original) : '<span class="djs-ml-empty">' . esc_html__("empty (default text)", DJS_ML_PLUGIN) . '</span>');
             if (($field[1] ?? "text") === "textarea") {
@@ -510,6 +521,28 @@ function djs_ml_translate_page_texts(string $lang): void {
                 printf('<input type="text" id="%s" name="%s" value="%s">', esc_attr($id), esc_attr($name), esc_attr($value));
             }
             echo '</td></tr>';
+        }
+        echo '</tbody></table></div></div>';
+    }
+    // Menues und Widgets: ein Woerterbuch fuer beide
+    $strings = djs_ml_frame_strings($lang);
+    $n = 0;
+    foreach (djs_ml_frame_sources() as $group) {
+        printf('<div class="djs-ml-box"><h2>%s</h2><div class="djs-ml-box__body"><table class="djs-ml-pairs"><thead><tr><th></th><th>%s</th><th>%s</th></tr></thead><tbody>',
+            esc_html($group["title"]), esc_html($languages[djs_ml_default()]["name"]), esc_html($languages[$lang]["name"]));
+        foreach ($group["texts"] as $source => $where) {
+            $source = (string) $source;
+            $id = "djs-ml-string-" . $n;
+            $value = (string) ($strings[$source] ?? "");
+            printf('<tr><th scope="row"><label for="%s">%s</label></th><td class="djs-ml-source">%s</td><td><input type="hidden" name="strings[%d][source]" value="%s">',
+                esc_attr($id), esc_html($where), djs_ml_source_html($source), $n, esc_attr($source));
+            if (strlen($source) > 70 || strpos($source, "<") !== false) {
+                printf('<textarea rows="3" id="%s" name="strings[%d][tr]">%s</textarea>', esc_attr($id), $n, esc_textarea($value));
+            } else {
+                printf('<input type="text" id="%s" name="strings[%d][tr]" value="%s">', esc_attr($id), $n, esc_attr($value));
+            }
+            echo '</td></tr>';
+            $n++;
         }
         echo '</tbody></table></div></div>';
     }
@@ -525,6 +558,20 @@ add_action("admin_post_djs_ml_save_texts", function (): void {
     }
     check_admin_referer("djs_ml_save_texts_" . $lang);
     djs_ml_save_option_translations($lang, isset($_POST["texts"]) && is_array($_POST["texts"]) ? wp_unslash($_POST["texts"]) : []);
+    $strings = djs_ml_frame_strings($lang);
+    foreach (isset($_POST["strings"]) && is_array($_POST["strings"]) ? wp_unslash($_POST["strings"]) : [] as $row) {
+        $source = is_array($row) ? (string) ($row["source"] ?? "") : "";
+        $text = is_array($row) ? trim((string) ($row["tr"] ?? "")) : "";
+        if ($source === "") {
+            continue;
+        }
+        if ($text === "") {
+            unset($strings[$source]);
+        } else {
+            $strings[$source] = $text;
+        }
+    }
+    djs_ml_save_frame_strings($lang, $strings);
     wp_safe_redirect(add_query_arg("saved", 1, djs_ml_translate_url($lang, "texts")));
     exit;
 });

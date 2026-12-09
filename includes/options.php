@@ -19,7 +19,44 @@ defined('ABSPATH') or die('Hm, Are you ok?');
 // erst uebersetzt werden koennen, wenn die Sprachdateien geladen sind.
 function djs_ml_register_option_texts(string $option, string $title, callable $fields): void {
     djs_ml_option_texts([$option => ["title" => $title, "fields" => $fields]]);
+    djs_ml_option_filter($option);
+}
+
+// Die Option beim Lesen uebersetzen - und beim Schreiben schuetzen: Liest ein Aufruf in einer
+// weiteren Sprache die Option, aendert etwas und speichert sie, duerfen die Uebersetzungen nicht
+// als Text der Hauptsprache in der Datenbank landen.
+function djs_ml_option_filter(string $option): void {
+    static $done = [];
+    if (isset($done[$option])) {
+        return;
+    }
+    $done[$option] = true;
     add_filter("option_" . $option, static fn($value) => djs_ml_option_translated($value, $option), 20);
+    add_filter("pre_update_option_" . $option, static function ($value, $old) use ($option) {
+        if (djs_ml_is_default() || (is_admin() && !wp_doing_ajax())) {
+            return $value;
+        }
+        $stored = djs_ml_neutral(static fn() => get_option($option));
+        foreach (djs_ml_option_translations(djs_ml_current(), $option) as $key => $text) {
+            if ($key === "_" && is_string($value) && $value === $text) {
+                $value = $stored;
+            } elseif (is_array($value) && is_array($stored) && isset($value[$key]) && $value[$key] === $text) {
+                if (array_key_exists($key, $stored)) {
+                    $value[$key] = $stored[$key];
+                } else {
+                    unset($value[$key]);
+                }
+            }
+        }
+        return $value;
+    }, 5, 2);
+}
+
+// Der Text eines Felds, wie er gespeichert ist. Feld "_": die Option selbst ist der Text.
+function djs_ml_option_source(string $option, string $key): string {
+    $value = get_option($option, $key === "_" ? "" : []);
+    $value = $key === "_" ? $value : (is_array($value) ? ($value[$key] ?? "") : "");
+    return is_string($value) ? trim($value) : "";
 }
 
 function djs_ml_option_texts(?array $add = null): array {
@@ -38,11 +75,15 @@ function djs_ml_option_translations(string $lang, ?string $option = null): array
 
 function djs_ml_option_translated($value, string $option) {
     // Das Backend bearbeitet die Option selbst (AJAX-Aufrufe der Seite laufen ebenfalls ueber wp-admin).
-    if (!is_array($value) || djs_ml_is_default() || (is_admin() && !wp_doing_ajax())) {
+    if ((!is_array($value) && !is_string($value)) || djs_ml_is_default() || (is_admin() && !wp_doing_ajax())) {
         return $value;
     }
-    foreach (djs_ml_option_translations(djs_ml_current(), $option) as $key => $text) {
-        if (is_string($text) && $text !== "") {
+    $texts = djs_ml_option_translations(djs_ml_current(), $option);
+    if (!is_array($value)) {
+        return isset($texts["_"]) && is_string($texts["_"]) && $texts["_"] !== "" ? $texts["_"] : $value;
+    }
+    foreach ($texts as $key => $text) {
+        if ($key !== "_" && is_string($text) && $text !== "") {
             $value[$key] = $text;
         }
     }

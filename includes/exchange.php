@@ -16,6 +16,7 @@ defined('ABSPATH') or die('Hm, Are you ok?');
 // Ausgabe:
 //   "@meta"   Seite, Sprache, Zeitpunkt
 //   "@texts"  Texte aus Einstellungen  { option: { feld: { "source": "", "tr": "" } } }
+//   "@strings" Menues und Widgets      { text: { "where": "", "tr": "" } }
 //   "@terms"  Begriffe                 { taxonomie: { kurzadresse: { "source": { "name", "desc" }, "tr": { "name", "desc" } } } }
 //   je Beitrag { schluessel (Tool: kurzadresse, sonst "typ/pfad"): { "id", "source": { title, menu_title, text, keywords }, "tr": { title, slug, ... },
 //                              "strings": { quelltext: { "tr": "", "where": [], "check": bool, "context": "", "manual": bool } } } }
@@ -32,13 +33,23 @@ function djs_ml_export(string $lang, bool $open_only = false, string $slug = "")
     $out = ["@meta" => ["site" => home_url("/"), "from" => djs_ml_default(), "lang" => $lang, "exported" => gmdate("c"), "open_only" => $open_only]];
 
     foreach (djs_ml_option_texts() as $option => $group) {
-        $source = get_option($option, []);
         $have = djs_ml_option_translations($lang, $option);
         foreach (array_keys((array) call_user_func($group["fields"])) as $key) {
-            $text = is_array($source) ? trim((string) ($source[$key] ?? "")) : "";
+            $text = djs_ml_option_source($option, (string) $key);
             $tr = (string) ($have[$key] ?? "");
             if ($slug === "" && $text !== "" && !($open_only && $tr !== "")) {
                 $out["@texts"][$option][$key] = ["source" => $text, "tr" => $tr];
+            }
+        }
+    }
+
+    // Menues und Widgets
+    $strings = djs_ml_frame_strings($lang);
+    foreach ($slug === "" ? djs_ml_frame_sources() : [] as $group) {
+        foreach ($group["texts"] as $text => $where) {
+            $tr = (string) ($strings[$text] ?? "");
+            if (!($open_only && $tr !== "")) {
+                $out["@strings"][(string) $text] = ["where" => $where, "tr" => $tr];
             }
         }
     }
@@ -121,6 +132,26 @@ function djs_ml_import(string $lang, array $data): array {
         }
         if ($result["texts"]) {
             djs_ml_save_option_translations($lang, $texts);
+        }
+    }
+    if (isset($data["@strings"]) && is_array($data["@strings"])) {
+        $strings = djs_ml_frame_strings($lang);
+        $added = 0;
+        foreach ($data["@strings"] as $source => $entry) {
+            $source = (string) $source;
+            if ($value($entry) === "" || ($strings[$source] ?? "") !== "") {
+                continue;
+            }
+            if (!DJS_ML_Translator::placeholders_match($source, $value($entry))) {
+                $result["broken"]++;
+                continue;
+            }
+            $strings[$source] = $value($entry);
+            $added++;
+        }
+        if ($added) {
+            djs_ml_save_frame_strings($lang, $strings);
+            $result["texts"] += $added;
         }
     }
     // "@areas" ist die Form bis 0.3.0: die Bereiche der Toolbox

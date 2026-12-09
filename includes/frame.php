@@ -1,0 +1,225 @@
+<?php
+/*
+ * Created on   : Wed Dec 09 2026
+ * Author       : Daniel Jörg Schuppelius
+ * Author Uri   : https://schuppelius.org
+ * Filename     : frame.php
+ * License      : GNU General Public License v3 or later
+ * License Uri  : http://www.gnu.org/licenses/gpl.html
+ */
+defined('ABSPATH') or die('Hm, Are you ok?');
+
+// Der Rahmen der Seite: Texte aus dem Customizer (Titel der Website, Texte von Theme und Plugins),
+// Menues, Widgets und die Adresse der Startseite.
+// - Customizer-Texte liegen in Optionen und laufen ueber die Texte aus Einstellungen (options.php).
+//   Welche Felder Text sind, weiss nur der Customizer: Das Plugin merkt sie sich, wenn er geoeffnet wird.
+// - Menues und Widgets fuehren ein gemeinsames Woerterbuch je Sprache:
+//   Option djs_ml_strings_<sprache> = [text der hauptsprache => uebersetzung]
+
+const DJS_ML_CUSTOMIZER_FIELDS = "djs_ml_customizer_fields";
+
+// ---------- Customizer ----------
+
+// Beim Oeffnen des Customizers: alle Textfelder festhalten, die in einer Option oder den
+// Theme-Einstellungen liegen. [option => [feld => [beschriftung, "text" | "textarea"]]], Feld "_" = die Option selbst.
+add_action("customize_register", function ($manager): void {
+    if (!$manager instanceof WP_Customize_Manager || !current_user_can("customize")) {
+        return;
+    }
+    $fields = [];
+    foreach ($manager->controls() as $control) {
+        $setting = $control->setting;
+        if (!in_array($control->type, ["text", "textarea"], true) || !$setting instanceof WP_Customize_Setting || !in_array($setting->type, ["option", "theme_mod"], true)) {
+            continue;
+        }
+        $data = $setting->id_data();
+        $keys = (array) $data["keys"];
+        if (count($keys) > 1 || ($setting->type === "theme_mod" && $keys)) {
+            continue;
+        }
+        $option = $setting->type === "theme_mod" ? "theme_mods_" . get_option("stylesheet") : (string) $data["base"];
+        $key = $setting->type === "theme_mod" ? (string) $data["base"] : ($keys ? (string) $keys[0] : "_");
+        $section = $manager->get_section($control->section);
+        $label = trim(wp_strip_all_tags((string) $control->label)) ?: $key;
+        $fields[$option][$key] = [($section && $section->title !== "" ? wp_strip_all_tags($section->title) . ": " : "") . $label, $control->type];
+    }
+    if ($fields && $fields !== get_option(DJS_ML_CUSTOMIZER_FIELDS)) {
+        update_option(DJS_ML_CUSTOMIZER_FIELDS, $fields, false);
+    }
+}, PHP_INT_MAX);
+
+function djs_ml_customizer_fields(): array {
+    $fields = get_option(DJS_ML_CUSTOMIZER_FIELDS, []);
+    return is_array($fields) ? $fields : [];
+}
+
+// Ist der Wert eines Textfelds Sprache? Adressen, Zahlen, Kuerzel und Listen von Kennungen sind es nicht.
+function djs_ml_is_prose(string $value): bool {
+    $value = trim($value);
+    return $value !== "" && preg_match('~\\p{L}{2}~u', $value)
+        && !preg_match('~^(https?:)?//\\S+$|^/\\S*$|^\\S+@\\S+\\.\\S+$|^[a-z]{2}([_-][A-Za-z]{2})?$|^[a-z0-9_-]+(\\s*,\\s*[a-z0-9_-]+)+$|^#[0-9a-f]{3,8}$~', $value);
+}
+
+// Die Customizer-Felder als Texte aus Einstellungen anmelden - nur die, in denen etwas steht:
+// Leere Felder zeigen den Standardtext, und der folgt der Sprache von selbst.
+add_action("init", function (): void {
+    $registered = djs_ml_option_texts();
+    foreach (djs_ml_customizer_fields() as $option => $fields) {
+        if (isset($registered[$option]) || !is_string($option) || !is_array($fields)) {
+            continue;
+        }
+        $title = $option === "blogname" ? __("Site title", DJS_ML_PLUGIN) : ($option === "blogdescription" ? __("Tagline", DJS_ML_PLUGIN) : sprintf(__("Customizer: %s", DJS_ML_PLUGIN), $option));
+        djs_ml_register_option_texts($option, $title, static function () use ($option, $fields): array {
+            return array_filter($fields, static fn($key) => djs_ml_is_prose(djs_ml_option_source($option, (string) $key)), ARRAY_FILTER_USE_KEY);
+        });
+    }
+}, 20);
+
+// ---------- Woerterbuch fuer Menues und Widgets ----------
+
+function djs_ml_frame_strings(string $lang): array {
+    $strings = get_option("djs_ml_strings_" . $lang, []);
+    return is_array($strings) ? $strings : [];
+}
+
+function djs_ml_save_frame_strings(string $lang, array $strings): void {
+    $clean = [];
+    foreach ($strings as $source => $text) {
+        $source = (string) $source;
+        $text = trim((string) $text);
+        if ($source !== "" && $text !== "" && DJS_ML_Translator::placeholders_match($source, $text)) {
+            $clean[$source] = wp_kses_post($text);
+        }
+    }
+    update_option("djs_ml_strings_" . $lang, $clean);
+}
+
+// Ein einzelner Text (Menuepunkt, Titel eines Widgets) in der aufgerufenen Sprache.
+function djs_ml_frame_text($text) {
+    if (!is_string($text) || trim($text) === "" || djs_ml_is_default()) {
+        return $text;
+    }
+    $strings = djs_ml_frame_strings(djs_ml_current());
+    return $strings[trim($text)] ?? $text;
+}
+
+// HTML (Inhalt eines Widgets) in der aufgerufenen Sprache, Verweise eingeschlossen.
+function djs_ml_frame_html($html) {
+    if (!is_string($html) || trim($html) === "" || djs_ml_is_default() || (is_admin() && !wp_doing_ajax())) {
+        return $html;
+    }
+    $lang = djs_ml_current();
+    $strings = djs_ml_frame_strings($lang);
+    if ($strings) {
+        $languages = djs_ml_languages();
+        $html = DJS_ML_Translator::translate($html, $strings, $languages[djs_ml_default()]["tag"], $languages[$lang]["tag"]);
+    }
+    return djs_ml_localize_links($html, $lang);
+}
+
+// Alle Texte der Menues und Widgets: [gruppe => ["title" => ..., "texts" => [text => wo]]]
+function djs_ml_frame_sources(): array {
+    $groups = [];
+    $add = static function (string $group, string $title, $text, string $where) use (&$groups): void {
+        $text = is_string($text) ? trim($text) : "";
+        if ($text !== "") {
+            $groups[$group]["title"] = $title;
+            $groups[$group]["texts"][$text] ??= $where;
+        }
+    };
+    foreach (wp_get_nav_menus() as $menu) {
+        foreach ((array) wp_get_nav_menu_items($menu->term_id, ["post_status" => "publish"]) as $item) {
+            // Ohne eigene Beschriftung folgt der Punkt dem Titel seines Ziels - und der ist dort uebersetzt.
+            $add("menus", __("Menus", DJS_ML_PLUGIN), $item->post_title, $menu->name);
+            $add("menus", __("Menus", DJS_ML_PLUGIN), $item->attr_title, $menu->name);
+            $add("menus", __("Menus", DJS_ML_PLUGIN), $item->description, $menu->name);
+        }
+    }
+    global $wp_registered_sidebars;
+    foreach ((array) wp_get_sidebars_widgets() as $sidebar => $widgets) {
+        if ($sidebar === "wp_inactive_widgets" || !is_array($widgets)) {
+            continue;
+        }
+        $where = (string) ($wp_registered_sidebars[$sidebar]["name"] ?? $sidebar);
+        foreach ($widgets as $id) {
+            if (!preg_match('~^(.+)-(\d+)$~', (string) $id, $m)) {
+                continue;
+            }
+            $instance = get_option("widget_" . $m[1], [])[(int) $m[2]] ?? null;
+            if (!is_array($instance)) {
+                continue;
+            }
+            $add("widgets", __("Widgets", DJS_ML_PLUGIN), $instance["title"] ?? "", $where);
+            foreach ((array) apply_filters("djs_ml_widget_html_fields", ["text", "content"], $m[1]) as $field) {
+                if (isset($instance[$field]) && is_string($instance[$field])) {
+                    foreach (array_keys(DJS_ML_Translator::candidates($instance[$field])) as $text) {
+                        $add("widgets", __("Widgets", DJS_ML_PLUGIN), (string) $text, $where);
+                    }
+                }
+            }
+        }
+    }
+    return (array) apply_filters("djs_ml_frame_sources", $groups);
+}
+
+// ---------- Menues ----------
+
+add_filter("wp_get_nav_menu_items", function ($items) {
+    if (djs_ml_is_default() || (is_admin() && !wp_doing_ajax()) || !is_array($items)) {
+        return $items;
+    }
+    $lang = djs_ml_current();
+    foreach ($items as $item) {
+        if (!is_object($item)) {
+            continue;
+        }
+        if (isset($item->post_title) && $item->post_title !== "" && isset($item->title)) {
+            $item->title = djs_ml_frame_text($item->title);
+        }
+        foreach (["attr_title", "description"] as $field) {
+            if (!empty($item->$field)) {
+                $item->$field = djs_ml_frame_text($item->$field);
+            }
+        }
+        if (($item->type ?? "") === "custom" && !empty($item->url) && $item->url[0] !== "#") {
+            $item->url = djs_ml_internal_url($item->url, $lang);
+        }
+    }
+    return $items;
+}, 20);
+
+// ---------- Widgets ----------
+
+add_filter("widget_title", "djs_ml_frame_text", 20);
+add_filter("widget_text", "djs_ml_frame_html", 5);
+add_filter("widget_custom_html_content", "djs_ml_frame_html", 5);
+add_filter("widget_block_content", "djs_ml_frame_html", 20);
+
+// ---------- Startseite ----------
+
+// Gibt es die Startseite in der Sprache? Feste Seite: wenn sie uebersetzt ist. Sonst: wenn Beitraege uebersetzt werden.
+function djs_ml_home_available(string $lang): bool {
+    if ($lang === djs_ml_default()) {
+        return true;
+    }
+    $front = get_option("show_on_front") === "page" ? (int) get_option("page_on_front") : 0;
+    $available = $front ? (djs_ml_is_translated_type("page") && (bool) djs_ml_translation($front, $lang)) : djs_ml_is_translated_type("post");
+    return (bool) apply_filters("djs_ml_home_available", $available, $lang);
+}
+
+// home_url("/") fuehrt zur Startseite der Sprache: Logo, Suchformular. Nur mit dem Schraegstrich -
+// home_url() ohne Pfad nutzt WordPress selbst, um Adressen zu zerlegen.
+add_filter("home_url", function ($url, $path, $scheme) {
+    static $busy = false;
+    if ($busy || !is_string($url) || $path !== "/" || in_array($scheme, ["rest", "login", "login_post", "admin", "rpc"], true)
+        || !did_action("wp_loaded") || (is_admin() && !wp_doing_ajax()) || djs_ml_is_default()) {
+        return $url;
+    }
+    $busy = true;
+    $lang = djs_ml_current();
+    if (djs_ml_home_available($lang)) {
+        $url = djs_ml_base($lang) . "/";
+    }
+    $busy = false;
+    return $url;
+}, 20, 3);
