@@ -1,5 +1,19 @@
 ### Versionhistory
 
+#### Version 0.6.0:
+    1. The frame of the site: site title, tagline and the text fields of the Customizer (theme
+       and plugins) get a translation per language. The plugin notes the text fields when the
+       Customizer is opened
+    2. Menus: translated labels; items that point to a post or term follow its translation,
+       custom links to this site lead to the language version
+    3. Widgets: translated titles and texts (text, HTML and block widgets), links included
+    4. Logo and search form lead to the start page of the language; the feed of a language
+       carries the translated site title
+    5. "Texts from the settings" became "Settings, menus and widgets"; export and import
+       carry the dictionary of menus and widgets ("@strings")
+    6. An option read in a further language and saved again keeps its texts of the main
+       language in the database
+
 #### Version 0.5.1:
     1. Subdomains in a network: Network Admin > Settings > Languages shows the state of the
        drop-in and installs it with one button (a loader in wp-content/sunrise.php, never over

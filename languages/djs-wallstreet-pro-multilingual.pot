@@ -8,6 +8,26 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "X-Domain: djs-wallstreet-pro-multilingual\n"
 
+#: includes/frame.php
+msgid "Site title"
+msgstr ""
+
+#: includes/frame.php
+msgid "Tagline"
+msgstr ""
+
+#: includes/frame.php
+msgid "Customizer: %s"
+msgstr ""
+
+#: includes/frame.php
+msgid "Menus"
+msgstr ""
+
+#: includes/frame.php
+msgid "Widgets"
+msgstr ""
+
 #: includes/tools.php
 msgid "Menu title"
 msgstr ""
@@ -265,7 +285,7 @@ msgid "Categories and terms"
 msgstr ""
 
 #: includes/admin/translate.php
-msgid "Texts from the settings"
+msgid "Settings, menus and widgets"
 msgstr ""
 
 #: includes/admin/translate.php
@@ -446,6 +466,14 @@ msgstr ""
 
 #: includes/admin/translate.php
 msgid "Largest file this server accepts: %s."
+msgstr ""
+
+#: includes/admin/translate.php
+msgid "Site title, tagline and the texts of theme and plugins from the Customizer appear here once the Customizer has been opened: only then the plugin learns which of its fields hold text."
+msgstr ""
+
+#: includes/admin/translate.php
+msgid "Open the Customizer"
 msgstr ""
 
 #: includes/admin/translate.php

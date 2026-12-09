@@ -211,13 +211,20 @@ add_filter("the_content", function ($content) {
     if (djs_ml_is_default() || !is_string($content) || stripos($content, "<a ") === false || !djs_ml_is_translated_type(get_post_type()) || !djs_ml_translation((int) get_the_ID())) {
         return $content;
     }
-    $lang = djs_ml_current();
+    return djs_ml_localize_links($content, djs_ml_current());
+}, 99);
+
+// Verweise in einem Stueck HTML auf die Fassung einer Sprache umstellen.
+function djs_ml_localize_links(string $content, string $lang): string {
+    if (stripos($content, "<a ") === false) {
+        return $content;
+    }
     return (string) preg_replace_callback('~(<a\b[^>]*?\shref=)(["\'])(.*?)\2~is', static function (array $m) use ($lang): string {
         $url = html_entity_decode($m[3], ENT_QUOTES);
         $new = $url === "" || $url[0] === "#" ? $url : djs_ml_internal_url($url, $lang);
         return $new === $url ? $m[0] : $m[1] . $m[2] . esc_url($new) . $m[2];
     }, $content);
-}, 99);
+}
 
 function djs_ml_post_title($title, $post = null) {
     $id = $post instanceof WP_Post ? $post->ID : (int) $post;

@@ -10,6 +10,26 @@ msgstr ""
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 "X-Domain: djs-wallstreet-pro-multilingual\n"
 
+#: includes/frame.php
+msgid "Site title"
+msgstr "Titel der Website"
+
+#: includes/frame.php
+msgid "Tagline"
+msgstr "Untertitel"
+
+#: includes/frame.php
+msgid "Customizer: %s"
+msgstr "Customizer: %s"
+
+#: includes/frame.php
+msgid "Menus"
+msgstr "Menüs"
+
+#: includes/frame.php
+msgid "Widgets"
+msgstr "Widgets"
+
 #: includes/tools.php
 msgid "Menu title"
 msgstr "Menütitel"
@@ -267,8 +287,8 @@ msgid "Categories and terms"
 msgstr "Kategorien und Begriffe"
 
 #: includes/admin/translate.php
-msgid "Texts from the settings"
-msgstr "Texte aus den Einstellungen"
+msgid "Settings, menus and widgets"
+msgstr "Einstellungen, Menüs und Widgets"
 
 #: includes/admin/translate.php
 msgid "Search …"
@@ -449,6 +469,14 @@ msgstr "Datei einlesen"
 #: includes/admin/translate.php
 msgid "Largest file this server accepts: %s."
 msgstr "Größte Datei, die dieser Server annimmt: %s."
+
+#: includes/admin/translate.php
+msgid "Site title, tagline and the texts of theme and plugins from the Customizer appear here once the Customizer has been opened: only then the plugin learns which of its fields hold text."
+msgstr "Titel der Website, Untertitel und die Texte von Theme und Plugins aus dem Customizer erscheinen hier, sobald der Customizer einmal geöffnet wurde: Erst dann erfährt das Plugin, welche seiner Felder Text enthalten."
+
+#: includes/admin/translate.php
+msgid "Open the Customizer"
+msgstr "Customizer öffnen"
 
 #: includes/admin/translate.php
 msgid "An empty field keeps the text of the main language. Fields that are empty in the settings show the default text of the plugin, which follows the language by itself."
