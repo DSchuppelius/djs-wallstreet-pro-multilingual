@@ -12,12 +12,32 @@ msgstr ""
 msgid "Forms"
 msgstr ""
 
-#: includes/frame.php
-msgid "Site title"
+#: includes/forms.php
+msgid "Heading"
+msgstr ""
+
+#: includes/forms.php
+msgid "Message"
+msgstr ""
+
+#: includes/forms.php
+msgid "Button to accept"
+msgstr ""
+
+#: includes/forms.php
+msgid "Button to decline"
+msgstr ""
+
+#: includes/forms.php
+msgid "Link to the policy"
+msgstr ""
+
+#: includes/forms.php
+msgid "Cookie notice"
 msgstr ""
 
 #: includes/frame.php
-msgid "Tagline"
+msgid "Website"
 msgstr ""
 
 #: includes/frame.php

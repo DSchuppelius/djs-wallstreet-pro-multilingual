@@ -14,13 +14,33 @@ msgstr ""
 msgid "Forms"
 msgstr "Formulare"
 
-#: includes/frame.php
-msgid "Site title"
-msgstr "Titel der Website"
+#: includes/forms.php
+msgid "Heading"
+msgstr "Überschrift"
+
+#: includes/forms.php
+msgid "Message"
+msgstr "Mitteilung"
+
+#: includes/forms.php
+msgid "Button to accept"
+msgstr "Schaltfläche zum Akzeptieren"
+
+#: includes/forms.php
+msgid "Button to decline"
+msgstr "Schaltfläche zum Ablehnen"
+
+#: includes/forms.php
+msgid "Link to the policy"
+msgstr "Link zur Richtlinie"
+
+#: includes/forms.php
+msgid "Cookie notice"
+msgstr "Cookie-Hinweis"
 
 #: includes/frame.php
-msgid "Tagline"
-msgstr "Untertitel"
+msgid "Website"
+msgstr "Website"
 
 #: includes/frame.php
 msgid "Customizer: %s"

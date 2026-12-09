@@ -68,7 +68,7 @@ add_action("init", function (): void {
         if (isset($registered[$option]) || !is_string($option) || !is_array($fields)) {
             continue;
         }
-        $title = $option === "blogname" ? __("Site title", DJS_ML_PLUGIN) : ($option === "blogdescription" ? __("Tagline", DJS_ML_PLUGIN) : sprintf(__("Customizer: %s", DJS_ML_PLUGIN), $option));
+        $title = in_array($option, ["blogname", "blogdescription"], true) ? __("Website", DJS_ML_PLUGIN) : sprintf(__("Customizer: %s", DJS_ML_PLUGIN), $option);
         djs_ml_register_option_texts($option, $title, static function () use ($option, $fields): array {
             return array_filter($fields, static fn($key) => djs_ml_is_prose(djs_ml_option_source($option, (string) $key)), ARRAY_FILTER_USE_KEY);
         });
