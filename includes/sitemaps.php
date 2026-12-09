@@ -215,3 +215,6 @@ add_filter("jetpack_page_sitemap_other_urls", static function ($urls) {
     }
     return array_merge((array) $urls, $extra);
 });
+
+// Die Nachrichten-Sitemap gibt es unter einer weiteren Sprache nicht - ihre robots.txt nennt sie dann auch nicht.
+add_filter("jetpack_news_sitemap_include_in_robotstxt", static fn($include) => djs_ml_is_default() ? $include : false, 20);
