@@ -18,7 +18,7 @@ defined('ABSPATH') or die('Hm, Are you ok?');
 // $fields liefert [feld => [beschriftung, "text" | "textarea"]] - als Funktion, weil Beschriftungen
 // erst uebersetzt werden koennen, wenn die Sprachdateien geladen sind.
 function djs_ml_register_option_texts(string $option, string $title, callable $fields): void {
-    djs_ml_option_texts([$option => ["title" => $title, "fields" => $fields]]);
+    djs_ml_option_texts(["option" => $option, "title" => $title, "fields" => $fields]);
     djs_ml_option_filter($option);
 }
 
@@ -59,10 +59,12 @@ function djs_ml_option_source(string $option, string $key): string {
     return is_string($value) ? trim($value) : "";
 }
 
+// Alle angemeldeten Gruppen: [["option" => ..., "title" => ..., "fields" => callable], ...].
+// Eine Option kann mehrere Gruppen haben (Toolbox und Customizer teilen sich die Theme-Optionen).
 function djs_ml_option_texts(?array $add = null): array {
     static $registered = [];
     if ($add !== null) {
-        $registered = $add + $registered;
+        $registered[] = $add;
     }
     return $registered;
 }
@@ -92,7 +94,8 @@ function djs_ml_option_translated($value, string $option) {
 
 function djs_ml_save_option_translations(string $lang, array $texts): void {
     $clean = [];
-    foreach (djs_ml_option_texts() as $option => $group) {
+    foreach (djs_ml_option_texts() as $group) {
+        $option = $group["option"];
         foreach ((array) call_user_func($group["fields"]) as $key => $field) {
             $text = trim((string) ($texts[$option][$key] ?? ""));
             $text = ($field[1] ?? "text") === "textarea" ? wp_kses_post($text) : sanitize_text_field($text);

@@ -1,5 +1,17 @@
 ### Versionhistory
 
+#### Version 0.9.0:
+    1. Fixed: the text fields of the Customizer that lie in the theme options (headings of the
+       front page, meta description of the front page, notice on third-party scripts, contact
+       line ...) never appeared for translation, because the toolbox already used that option.
+       An option can now have several groups of texts
+    2. Shortcodes: attributes with visible text (title, label, caption, x-title, y-title,
+       labels ...) belong to the dictionary of the post - e.g. the titles of charts
+    3. Images: the alt text of the featured image belongs to the dictionary of the post; alt
+       texts of other images from the media library follow that dictionary or the one of menus
+       and widgets
+    4. The stored states are recomputed, because posts now count more texts
+
 #### Version 0.8.1:
     1. Jetpack: the robots.txt of a further language no longer names the news sitemap, which
        does not exist there

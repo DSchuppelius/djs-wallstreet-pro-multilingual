@@ -225,7 +225,8 @@ function djs_ml_translate_page_list(string $lang): void {
     $terms_done = count(array_filter($terms, static fn($term) => djs_ml_term_translation($term->term_id, $lang) !== null));
     $texts_total = 0;
     $texts_done = 0;
-    foreach (djs_ml_option_texts() as $option => $group) {
+    foreach (djs_ml_option_texts() as $group) {
+        $option = $group["option"];
         $have = djs_ml_option_translations($lang, $option);
         foreach (array_keys((array) call_user_func($group["fields"])) as $key) {
             if (djs_ml_option_source($option, (string) $key) !== "") {
@@ -358,7 +359,7 @@ function djs_ml_translate_page_tool(WP_Post $post, string $lang): void {
         esc_html__("Show open texts only", DJS_ML_PLUGIN), esc_attr__("Filter texts …", DJS_ML_PLUGIN), esc_attr__("Filter texts …", DJS_ML_PLUGIN));
     printf('<table class="widefat striped djs-ml-table djs-ml-table--strings"><thead><tr><th style="width:42%%">%s</th><th>%s</th><th style="width:9rem">%s</th></tr></thead><tbody>',
         esc_html($from), esc_html($to), esc_html__("Found in", DJS_ML_PLUGIN));
-    $where_labels = ["html" => __("text", DJS_ML_PLUGIN), "attr" => __("attribute", DJS_ML_PLUGIN), "js" => __("script", DJS_ML_PLUGIN), "meta" => __("field", DJS_ML_PLUGIN)];
+    $where_labels = ["html" => __("text", DJS_ML_PLUGIN), "attr" => __("attribute", DJS_ML_PLUGIN), "js" => __("script", DJS_ML_PLUGIN), "meta" => __("field", DJS_ML_PLUGIN), "shortcode" => __("shortcode", DJS_ML_PLUGIN), "image" => __("image", DJS_ML_PLUGIN)];
     $row = static function (string $source, string $value, string $badges, string $class): void {
         $lines = max(1, min(6, (int) ceil(mb_strlen($source) / 60)));
         // Leerzeichen am Rand sind im Script von Bedeutung - sichtbar machen.
@@ -504,7 +505,8 @@ function djs_ml_translate_page_texts(string $lang): void {
     printf('<input type="hidden" name="action" value="djs_ml_save_texts"><input type="hidden" name="lang" value="%s">', esc_attr($lang));
     // Optionen mit gleichem Titel bilden einen Kasten (Titel und Untertitel der Website, Texte des Cookie-Hinweises).
     $boxes = [];
-    foreach (djs_ml_option_texts() as $option => $group) {
+    foreach (djs_ml_option_texts() as $group) {
+        $option = $group["option"];
         foreach ((array) call_user_func($group["fields"]) as $key => $field) {
             $boxes[(string) $group["title"]][] = [$option, (string) $key, $field];
         }

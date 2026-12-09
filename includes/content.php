@@ -176,6 +176,7 @@ add_filter("the_content", function ($content) {
         return $content;
     }
     $languages = djs_ml_languages();
+    $content = djs_ml_translate_shortcodes($content, (array) $tr["strings"]);
     return DJS_ML_Translator::translate($content, $tr["strings"], $languages[djs_ml_default()]["tag"], $languages[djs_ml_current()]["tag"], $tr["code"]);
 }, 5);
 

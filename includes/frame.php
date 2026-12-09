@@ -65,7 +65,16 @@ function djs_ml_is_prose(string $value): bool {
 add_action("init", function (): void {
     $registered = djs_ml_option_texts();
     foreach (djs_ml_customizer_fields() as $option => $fields) {
-        if (isset($registered[$option]) || !is_string($option) || !is_array($fields)) {
+        if (!is_string($option) || !is_array($fields)) {
+            continue;
+        }
+        // Felder, die schon ein anderer Teil fuer diese Option fuehrt (Toolbox), nicht doppelt zeigen.
+        foreach ($registered as $group) {
+            if ($group["option"] === $option) {
+                $fields = array_diff_key($fields, (array) call_user_func($group["fields"]));
+            }
+        }
+        if (!$fields) {
             continue;
         }
         $title = in_array($option, ["blogname", "blogdescription"], true) ? __("Website", DJS_ML_PLUGIN) : sprintf(__("Customizer: %s", DJS_ML_PLUGIN), $option);

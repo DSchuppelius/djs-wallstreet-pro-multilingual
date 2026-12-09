@@ -33,9 +33,79 @@ function djs_ml_meta_texts(WP_Post $post): array {
     return $texts;
 }
 
-// Alle uebersetzbaren Texte eines Beitrags: Inhalt und Felder. Form wie DJS_ML_Translator::candidates().
+// ---------- Angaben in Kurzcodes ----------
+
+// Kurzcodes tragen sichtbaren Text in ihren Angaben ([djs_chart title="Bremsweg"]). Welche Angaben
+// Text sind, sagt ihr Name.
+function djs_ml_shortcode_attributes(): array {
+    return (array) apply_filters("djs_ml_shortcode_attributes", ["title", "subtitle", "heading", "label", "caption", "description", "alt", "placeholder", "button_text", "x-title", "y-title", "labels", "series"]);
+}
+
+function djs_ml_shortcode_pattern(): string {
+    return '~(?<![\\w-])(' . implode("|", array_map("preg_quote", djs_ml_shortcode_attributes())) . ')(\\s*=\\s*)(["\'])(.*?)\\3~is';
+}
+
+// Die Texte aus den Kurzcodes eines Inhalts.
+function djs_ml_shortcode_texts(string $content): array {
+    $texts = [];
+    if (strpos($content, "[") === false || !preg_match_all('~\\[(?!/)[a-zA-Z][\\w-]*\\s[^\\[\\]]*\\]~', $content, $tags)) {
+        return $texts;
+    }
+    foreach ($tags[0] as $tag) {
+        if (preg_match_all(djs_ml_shortcode_pattern(), $tag, $matches)) {
+            foreach ($matches[4] as $value) {
+                $value = trim(html_entity_decode($value, ENT_QUOTES | ENT_HTML5, "UTF-8"));
+                // Ein Wort mit drei Buchstaben muss es sein - Einheiten (mm, km/h) sind kein Text.
+                if (djs_ml_is_prose($value) && preg_match('~\p{L}{3}~u', $value)) {
+                    $texts[$value] = true;
+                }
+            }
+        }
+    }
+    return array_keys($texts);
+}
+
+// Die Angaben der Kurzcodes uebersetzen - vor dem Ausfuehren der Kurzcodes.
+function djs_ml_translate_shortcodes(string $content, array $strings): string {
+    if (!$strings || strpos($content, "[") === false) {
+        return $content;
+    }
+    return (string) preg_replace_callback('~\\[(?!/)[a-zA-Z][\\w-]*\\s[^\\[\\]]*\\]~', static function (array $tag) use ($strings): string {
+        return (string) preg_replace_callback(djs_ml_shortcode_pattern(), static function (array $m) use ($strings): string {
+            $value = trim(html_entity_decode($m[4], ENT_QUOTES | ENT_HTML5, "UTF-8"));
+            $text = (string) ($strings[$value] ?? "");
+            // Eckige Klammern und das Anfuehrungszeichen der Angabe wuerden den Kurzcode zerbrechen.
+            if ($text === "" || strpbrk($text, "[]") !== false) {
+                return $m[0];
+            }
+            return $m[1] . $m[2] . $m[3] . str_replace($m[3], $m[3] === '"' ? "&quot;" : "&#039;", $text) . $m[3];
+        }, $tag[0]);
+    }, $content);
+}
+
+// Alt-Text des Beitragsbilds
+function djs_ml_thumbnail_alt(WP_Post $post): string {
+    $id = (int) get_post_thumbnail_id($post);
+    $alt = $id ? get_post_meta($id, "_wp_attachment_image_alt", true) : "";
+    return is_string($alt) ? trim($alt) : "";
+}
+
+// Alle uebersetzbaren Texte eines Beitrags: Inhalt, Kurzcodes, Felder und Beitragsbild.
+// Form wie DJS_ML_Translator::candidates().
 function djs_ml_post_candidates(WP_Post $post): array {
     $found = DJS_ML_Translator::candidates($post->post_content);
+    $extra = array_fill_keys(djs_ml_shortcode_texts($post->post_content), "shortcode");
+    $alt = djs_ml_thumbnail_alt($post);
+    if (djs_ml_is_prose($alt)) {
+        $extra[$alt] ??= "image";
+    }
+    foreach ($extra as $text => $where) {
+        $text = (string) $text;
+        $found[$text] ??= ["where" => [], "check" => false, "context" => ""];
+        if (!in_array($where, $found[$text]["where"], true)) {
+            $found[$text]["where"][] = $where;
+        }
+    }
     foreach (djs_ml_meta_texts($post) as $key => $value) {
         $parts = strpos($value, "<") !== false ? DJS_ML_Translator::candidates($value) : [$value => ["where" => [], "check" => false, "context" => ""]];
         foreach ($parts as $text => $info) {
@@ -54,7 +124,7 @@ function djs_ml_post_candidates(WP_Post $post): array {
 
 // Kennung fuer den Zwischenspeicher des Stands: aendert sich mit Inhalt und Feldern.
 function djs_ml_post_text_key(WP_Post $post): string {
-    return md5($post->post_content . "\n" . implode("\n", djs_ml_meta_texts($post)));
+    return md5($post->post_content . "\n" . implode("\n", djs_ml_meta_texts($post)) . "\n" . djs_ml_thumbnail_alt($post));
 }
 
 add_filter("get_post_metadata", function ($check, $post_id, $key, $single) {
@@ -97,3 +167,19 @@ add_filter("get_post_metadata", function ($check, $post_id, $key, $single) {
     // Als Liste zurueck: Fuer ein einzelnes Feld nimmt WordPress den ersten Eintrag.
     return $changed ? $values : $check;
 }, 20, 4);
+
+// ---------- Alt-Text von Bildern ----------
+
+// Bilder aus der Mediathek (Beitragsbild, Galerien): Der Alt-Text kommt aus dem Woerterbuch des
+// Beitrags, zu dem das Bild gerade gezeigt wird, sonst aus dem Woerterbuch der Menues und Widgets.
+add_filter("wp_get_attachment_image_attributes", function ($attr, $attachment = null) {
+    if (!is_array($attr) || empty($attr["alt"]) || !is_string($attr["alt"]) || djs_ml_is_default() || (is_admin() && !wp_doing_ajax())) {
+        return $attr;
+    }
+    $alt = trim($attr["alt"]);
+    $post = get_post();
+    $tr = $post instanceof WP_Post && djs_ml_is_translated_type($post->post_type) ? djs_ml_translation($post->ID) : null;
+    $text = (string) ($tr["strings"][$alt] ?? "");
+    $attr["alt"] = $text !== "" ? $text : (string) djs_ml_frame_text($alt);
+    return $attr;
+}, 20, 2);
