@@ -61,6 +61,22 @@ msgid "Network: subdomains additionally need the drop-in. Copy dropin/sunrise.ph
 msgstr ""
 
 #: includes/admin/translate.php
+msgid "title missing"
+msgstr ""
+
+#: includes/admin/translate.php
+msgid "not translated"
+msgstr ""
+
+#: includes/admin/translate.php
+msgid "online"
+msgstr ""
+
+#: includes/admin/translate.php
+msgid "online, texts open"
+msgstr ""
+
+#: includes/admin/translate.php
 msgid "Translations of the tools"
 msgstr ""
 
@@ -77,11 +93,51 @@ msgid "You are not allowed to edit this translation."
 msgstr ""
 
 #: includes/admin/translate.php
+msgid "All tools"
+msgstr ""
+
+#: includes/admin/translate.php
+msgid "%1$d <small>of %2$d</small>"
+msgstr ""
+
+#: includes/admin/translate.php
+msgid "Tools online in %s"
+msgstr ""
+
+#: includes/admin/translate.php
+msgid "Texts of the tools"
+msgstr ""
+
+#: includes/admin/translate.php
+msgid "Areas"
+msgstr ""
+
+#: includes/admin/translate.php
+msgid "Edit areas"
+msgstr ""
+
+#: includes/admin/translate.php
 msgid "Texts from the settings"
 msgstr ""
 
 #: includes/admin/translate.php
-msgid "Titles and introductions of the toolbox, notice below the tools - %d translated."
+msgid "Translate"
+msgstr ""
+
+#: includes/admin/translate.php
+msgid "Search tools …"
+msgstr ""
+
+#: includes/admin/translate.php
+msgid "State"
+msgstr ""
+
+#: includes/admin/translate.php
+msgid "All states"
+msgstr ""
+
+#: includes/admin/translate.php
+msgid "%1 of %2 tools"
 msgstr ""
 
 #: includes/admin/translate.php
@@ -97,11 +153,11 @@ msgid "Texts"
 msgstr ""
 
 #: includes/admin/translate.php
-msgid "not translated"
+msgid "Edit tool"
 msgstr ""
 
 #: includes/admin/translate.php
-msgid "title missing"
+msgid "View translation"
 msgstr ""
 
 #: includes/admin/translate.php
@@ -113,23 +169,15 @@ msgid "Translate: %s"
 msgstr ""
 
 #: includes/admin/translate.php
+msgid "View (%s)"
+msgstr ""
+
+#: includes/admin/translate.php
 msgid "Translation saved."
 msgstr ""
 
 #: includes/admin/translate.php
 msgid "The script replacements are not valid JSON and were not saved."
-msgstr ""
-
-#: includes/admin/translate.php
-msgid "All tools"
-msgstr ""
-
-#: includes/admin/translate.php
-msgid "Edit tool"
-msgstr ""
-
-#: includes/admin/translate.php
-msgid "View translation"
 msgstr ""
 
 #: includes/admin/translate.php
@@ -165,11 +213,15 @@ msgid "Search terms"
 msgstr ""
 
 #: includes/admin/translate.php
+msgid "Details"
+msgstr ""
+
+#: includes/admin/translate.php
 msgid "Texts of the content"
 msgstr ""
 
 #: includes/admin/translate.php
-msgid "%1$d texts, %2$d of them open. An empty field keeps the text of the main language. Texts from a script: translate only what visitors read, and leave names of settings or states empty. Numbered marks such as <1>…</1> stand for formatting or a link inside a sentence: keep each of them once, around the matching words."
+msgid "An empty field keeps the text of the main language. Texts from a script: translate only what visitors read, and leave names of settings or states empty. Numbered marks such as <1>…</1> stand for formatting or a link inside a sentence: keep each of them once, around the matching words."
 msgstr ""
 
 #: includes/admin/translate.php
@@ -205,11 +257,19 @@ msgid "The numbered marks do not match the source - this translation is not used
 msgstr ""
 
 #: includes/admin/translate.php
+msgid "marks"
+msgstr ""
+
+#: includes/admin/translate.php
 msgid "Edited by hand - machine translation leaves it alone."
 msgstr ""
 
 #: includes/admin/translate.php
 msgid "no longer in the content"
+msgstr ""
+
+#: includes/admin/translate.php
+msgid "The content of this tool holds no text to translate."
 msgstr ""
 
 #: includes/admin/translate.php
@@ -226,6 +286,58 @@ msgstr ""
 
 #: includes/admin/translate.php
 msgid "Save translation"
+msgstr ""
+
+#: includes/admin/translate.php
+msgid "%1 of %2 texts open"
+msgstr ""
+
+#: includes/admin/translate.php
+msgid "The file could not be read: it is not valid JSON."
+msgstr ""
+
+#: includes/admin/translate.php
+msgid "Imported: %1$d tools with %2$d texts, %3$d areas, %4$d texts from the settings."
+msgstr ""
+
+#: includes/admin/translate.php
+msgid "Skipped because the numbered marks do not match the source: %d."
+msgstr ""
+
+#: includes/admin/translate.php
+msgid "Not found on this site: %s."
+msgstr ""
+
+#: includes/admin/translate.php
+msgid "Export and import"
+msgstr ""
+
+#: includes/admin/translate.php
+msgid "The export holds everything that can be translated on this site as one JSON file: the texts of all published tools, the areas and the texts from the settings. Fill in the fields \"tr\" and import the file again. Entries edited by hand are kept; names of areas and texts from the settings are only filled where nothing is set yet."
+msgstr ""
+
+#: includes/admin/translate.php
+msgid "Export"
+msgstr ""
+
+#: includes/admin/translate.php
+msgid "open texts only"
+msgstr ""
+
+#: includes/admin/translate.php
+msgid "Download file"
+msgstr ""
+
+#: includes/admin/translate.php
+msgid "Import"
+msgstr ""
+
+#: includes/admin/translate.php
+msgid "Import file"
+msgstr ""
+
+#: includes/admin/translate.php
+msgid "Largest file this server accepts: %s."
 msgstr ""
 
 #: includes/admin/translate.php
