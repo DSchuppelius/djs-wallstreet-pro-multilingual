@@ -1,0 +1,227 @@
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: DJS-Wallstreet-Pro Multilingual\n"
+"Report-Msgid-Bugs-To: https://github.com/DSchuppelius/djs-wallstreet-pro-multilingual/issues\n"
+"Language: de_DE\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+"X-Domain: djs-wallstreet-pro-multilingual\n"
+
+#: includes/admin/settings.php
+msgid "Languages of the site"
+msgstr "Sprachen der Website"
+
+#: includes/admin/settings.php
+msgid "Languages"
+msgstr "Sprachen"
+
+#: includes/admin/settings.php
+msgid "Settings"
+msgstr "Einstellungen"
+
+#: includes/admin/settings.php
+msgid "Main language"
+msgstr "Hauptsprache"
+
+#: includes/admin/settings.php
+msgid "The language the content is written in. It follows the site language (Settings > General)."
+msgstr "Die Sprache, in der die Inhalte geschrieben sind. Sie folgt der Sprache der Website (Einstellungen > Allgemein)."
+
+#: includes/admin/settings.php
+msgid "Further languages"
+msgstr "Weitere Sprachen"
+
+#: includes/admin/settings.php
+msgid "A language only appears on the site where content has been translated into it. Texts of theme and plugins follow their language files."
+msgstr "Eine Sprache erscheint auf der Website nur dort, wo Inhalte in sie übersetzt sind. Texte von Theme und Plugins folgen deren Sprachdateien."
+
+#: includes/admin/settings.php
+msgid "Language in the address"
+msgstr "Sprache in der Adresse"
+
+#: includes/admin/settings.php
+msgid "Directory"
+msgstr "Verzeichnis"
+
+#: includes/admin/settings.php
+msgid "Subdomain"
+msgstr "Subdomain"
+
+#: includes/admin/settings.php
+msgid "Subdomains need a DNS entry and a certificate for every language, and they must reach this WordPress installation."
+msgstr "Subdomains brauchen je Sprache einen DNS-Eintrag und ein Zertifikat und müssen bei dieser WordPress-Installation ankommen."
+
+#: includes/admin/settings.php
+msgid "Network: the drop-in sunrise.php of this plugin is active, language subdomains are assigned to their site."
+msgstr "Netzwerk: Das Drop-in sunrise.php dieses Plugins ist aktiv, Sprach-Subdomains werden ihrer Website zugeordnet."
+
+#: includes/admin/settings.php
+msgid "Network: subdomains additionally need the drop-in. Copy dropin/sunrise.php of this plugin to wp-content/sunrise.php (or merge it into an existing one) and add define('SUNRISE', true); to wp-config.php."
+msgstr "Netzwerk: Subdomains brauchen zusätzlich das Drop-in. Kopiere dropin/sunrise.php dieses Plugins nach wp-content/sunrise.php (oder füge es in eine vorhandene Datei ein) und ergänze define('SUNRISE', true); in der wp-config.php."
+
+#: includes/admin/translate.php
+msgid "Translations of the tools"
+msgstr "Übersetzungen der Tools"
+
+#: includes/admin/translate.php
+msgid "Translations"
+msgstr "Übersetzungen"
+
+#: includes/admin/translate.php
+msgid "Translate (%s)"
+msgstr "Übersetzen (%s)"
+
+#: includes/admin/translate.php
+msgid "You are not allowed to edit this translation."
+msgstr "Du darfst diese Übersetzung nicht bearbeiten."
+
+#: includes/admin/translate.php
+msgid "Tool"
+msgstr "Tool"
+
+#: includes/admin/translate.php
+msgid "Title (%s)"
+msgstr "Titel (%s)"
+
+#: includes/admin/translate.php
+msgid "Texts"
+msgstr "Texte"
+
+#: includes/admin/translate.php
+msgid "not translated"
+msgstr "nicht übersetzt"
+
+#: includes/admin/translate.php
+msgid "title missing"
+msgstr "Titel fehlt"
+
+#: includes/admin/translate.php
+msgid "No tools found."
+msgstr "Keine Tools gefunden."
+
+#: includes/admin/translate.php
+msgid "Translate: %s"
+msgstr "Übersetzen: %s"
+
+#: includes/admin/translate.php
+msgid "Translation saved."
+msgstr "Übersetzung gespeichert."
+
+#: includes/admin/translate.php
+msgid "The script replacements are not valid JSON and were not saved."
+msgstr "Die Script-Ersetzungen sind kein gültiges JSON und wurden nicht gespeichert."
+
+#: includes/admin/translate.php
+msgid "All tools"
+msgstr "Alle Tools"
+
+#: includes/admin/translate.php
+msgid "Edit tool"
+msgstr "Tool bearbeiten"
+
+#: includes/admin/translate.php
+msgid "View translation"
+msgstr "Übersetzung ansehen"
+
+#: includes/admin/translate.php
+msgid "Title"
+msgstr "Titel"
+
+#: includes/admin/translate.php
+msgid "The translation is shown on the site as soon as it has a title."
+msgstr "Die Übersetzung erscheint auf der Website, sobald sie einen Titel hat."
+
+#: includes/admin/translate.php
+msgid "Address"
+msgstr "Adresse"
+
+#: includes/admin/translate.php
+msgid "Last part of the address of the translated page. Empty: as in the main language."
+msgstr "Letzter Teil der Adresse der übersetzten Seite. Leer: wie in der Hauptsprache."
+
+#: includes/admin/translate.php
+msgid "Menu title"
+msgstr "Menütitel"
+
+#: includes/admin/translate.php
+msgid "Summary"
+msgstr "Kurztext"
+
+#: includes/admin/translate.php
+msgid "Short text for overviews and search engines."
+msgstr "Kurzer Text für Übersichten und Suchmaschinen."
+
+#: includes/admin/translate.php
+msgid "Search terms"
+msgstr "Suchbegriffe"
+
+#: includes/admin/translate.php
+msgid "Texts of the content"
+msgstr "Texte des Inhalts"
+
+#: includes/admin/translate.php
+msgid "%1$d texts, %2$d of them open. An empty field keeps the text of the main language. Texts from a script: translate only what visitors read, and leave names of settings or states empty."
+msgstr "%1$d Texte, davon %2$d offen. Ein leeres Feld behält den Text der Hauptsprache. Texte aus einem Script: nur übersetzen, was Besucher lesen – Namen von Einstellungen oder Zuständen leer lassen."
+
+#: includes/admin/translate.php
+msgid "Show open texts only"
+msgstr "Nur offene Texte zeigen"
+
+#: includes/admin/translate.php
+msgid "Filter texts …"
+msgstr "Texte filtern …"
+
+#: includes/admin/translate.php
+msgid "Found in"
+msgstr "Fundstelle"
+
+#: includes/admin/translate.php
+msgid "text"
+msgstr "Text"
+
+#: includes/admin/translate.php
+msgid "attribute"
+msgstr "Attribut"
+
+#: includes/admin/translate.php
+msgid "script"
+msgstr "Script"
+
+#: includes/admin/translate.php
+msgid "The script compares this text or uses it as a key. Check the tool after translating it."
+msgstr "Das Script vergleicht diesen Text oder nutzt ihn als Schlüssel. Prüfe das Tool nach dem Übersetzen."
+
+#: includes/admin/translate.php
+msgid "Edited by hand - machine translation leaves it alone."
+msgstr "Von Hand bearbeitet – die maschinelle Übersetzung lässt den Eintrag stehen."
+
+#: includes/admin/translate.php
+msgid "no longer in the content"
+msgstr "nicht mehr im Inhalt"
+
+#: includes/admin/translate.php
+msgid "Script replacements"
+msgstr "Script-Ersetzungen"
+
+#: includes/admin/translate.php
+msgid "For the rare places where a script does not hold a visible text as a plain string: a pattern over labels or an ending appended in code. JSON object {\"source code\": \"replacement\"}, applied to the scripts before the dictionary."
+msgstr "Für die seltenen Stellen, an denen ein Script sichtbaren Text nicht als einfache Zeichenkette führt: ein Muster über Beschriftungen oder eine im Code angehängte Endung. JSON-Objekt {\"Quellcode\": \"Ersatz\"}, angewandt auf die Scripts vor dem Wörterbuch."
+
+#: includes/admin/translate.php
+msgid "Save translation"
+msgstr "Übersetzung speichern"
+
+#: includes/admin/translate.php
+msgid "Name (%s)"
+msgstr "Name (%s)"
+
+#: includes/admin/translate.php
+msgid "Empty: the area keeps its name in this language."
+msgstr "Leer: Der Bereich behält in dieser Sprache seinen Namen."
+
+#: includes/admin/translate.php
+msgid "Description (%s)"
+msgstr "Beschreibung (%s)"

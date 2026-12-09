@@ -1,4 +1,12 @@
 <?php
+/*
+ * Created on   : Wed Dec 09 2026
+ * Author       : Daniel Jörg Schuppelius
+ * Author Uri   : https://schuppelius.org
+ * Filename     : translator.php
+ * License      : GNU General Public License v3 or later
+ * License Uri  : http://www.gnu.org/licenses/gpl.html
+ */
 defined('ABSPATH') or die('Hm, Are you ok?');
 
 // Uebersetzt Inhalte anhand eines Woerterbuchs [Quelltext => Uebersetzung], ohne den Aufbau

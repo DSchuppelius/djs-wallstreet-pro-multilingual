@@ -1,0 +1,84 @@
+<?php
+/*
+ * Created on   : Wed Dec 09 2026
+ * Author       : Daniel Jörg Schuppelius
+ * Author Uri   : https://schuppelius.org
+ * Filename     : languages.php
+ * License      : GNU General Public License v3 or later
+ * License Uri  : http://www.gnu.org/licenses/gpl.html
+ */
+defined('ABSPATH') or die('Hm, Are you ok?');
+
+// Sprachen: welche es gibt, welche diese Seite fuehrt, wo die Sprache in der Adresse steht.
+
+// Bekannte Sprachen: Kuerzel => [Sprachdatei von WordPress, Kennung fuer Zahlen und hreflang, Eigenname].
+function djs_ml_known_languages(): array {
+    static $known = null;
+    if ($known === null) {
+        $known = (array) apply_filters("djs_ml_known_languages", [
+            "de" => ["locale" => "de_DE", "tag" => "de-DE", "name" => "Deutsch"],
+            "en" => ["locale" => "en_US", "tag" => "en-US", "name" => "English"],
+            "fr" => ["locale" => "fr_FR", "tag" => "fr-FR", "name" => "Français"],
+            "es" => ["locale" => "es_ES", "tag" => "es-ES", "name" => "Español"],
+            "it" => ["locale" => "it_IT", "tag" => "it-IT", "name" => "Italiano"],
+            "nl" => ["locale" => "nl_NL", "tag" => "nl-NL", "name" => "Nederlands"],
+            "pt" => ["locale" => "pt_PT", "tag" => "pt-PT", "name" => "Português"],
+            "da" => ["locale" => "da_DK", "tag" => "da-DK", "name" => "Dansk"],
+            "sv" => ["locale" => "sv_SE", "tag" => "sv-SE", "name" => "Svenska"],
+            "pl" => ["locale" => "pl_PL", "tag" => "pl-PL", "name" => "Polski"],
+            "tr" => ["locale" => "tr_TR", "tag" => "tr-TR", "name" => "Türkçe"],
+        ]);
+    }
+    return $known;
+}
+
+function djs_ml_settings(): array {
+    $settings = get_option(DJS_ML_OPTION, []);
+    $settings = is_array($settings) ? $settings : [];
+    return [
+        "mode" => ($settings["mode"] ?? "") === "subdomain" ? "subdomain" : "directory",
+        "languages" => array_values(array_filter(array_map("strval", (array) ($settings["languages"] ?? [])))),
+    ];
+}
+
+// Sprache der Inhalte: die Sprache, in der die Seite laeuft (Einstellungen > Allgemein).
+// Bewusst aus der Option gelesen, nicht ueber get_locale() - das filtert dieses Plugin selbst.
+function djs_ml_site_locale(): string {
+    $locale = (string) get_option("WPLANG", "");
+    if ($locale === "" && is_multisite()) {
+        $locale = (string) get_site_option("WPLANG", "");
+    }
+    return $locale !== "" ? $locale : "en_US";
+}
+
+// Sprachen dieser Seite: Kuerzel => Angaben. Die erste ist die Hauptsprache.
+function djs_ml_languages(): array {
+    static $languages = null;
+    if ($languages !== null) {
+        return $languages;
+    }
+    $known = djs_ml_known_languages();
+    $locale = djs_ml_site_locale();
+    $default = strtolower(substr($locale, 0, 2));
+    $languages = [$default => ["locale" => $locale, "tag" => str_replace("_", "-", $locale), "name" => $known[$default]["name"] ?? $locale]];
+    foreach (djs_ml_settings()["languages"] as $code) {
+        if ($code !== $default && isset($known[$code])) {
+            $languages[$code] = $known[$code];
+        }
+    }
+    return $languages = (array) apply_filters("djs_ml_languages", $languages);
+}
+
+function djs_ml_default(): string {
+    return (string) array_key_first(djs_ml_languages());
+}
+
+// Die weiteren Sprachen, ohne die Hauptsprache.
+function djs_ml_extra_languages(): array {
+    return array_slice(djs_ml_languages(), 1, null, true);
+}
+
+// Wo steht die Sprache in der Adresse? "directory": example.org/en/...  "subdomain": en.example.org/...
+function djs_ml_mode(): string {
+    return defined("DJS_ML_MODE") ? (DJS_ML_MODE === "subdomain" ? "subdomain" : "directory") : djs_ml_settings()["mode"];
+}

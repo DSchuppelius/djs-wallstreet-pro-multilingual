@@ -4,6 +4,9 @@
 // Kennt das Netzwerk die aufgerufene Domain nicht, wohl aber die Domain ohne das vorangestellte
 // Sprachkuerzel (auch mit www.), dann gilt die Anfrage dieser Seite; das Plugin liest die
 // urspruengliche Domain aus DJS_ML_ORIGINAL_HOST.
+if (!defined("DJS_ML_SUNRISE")) {
+    define("DJS_ML_SUNRISE", "1");
+}
 (static function (): void {
     global $wpdb;
     $host = strtolower((string) ($_SERVER["HTTP_HOST"] ?? ""));

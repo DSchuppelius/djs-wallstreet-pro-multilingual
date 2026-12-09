@@ -1,24 +1,39 @@
 <?php
-// PROTOTYP-Werkzeug: Uebersetzungen einlesen.
-// Aufruf: php import.php <wp-verzeichnis> <sprache> <datei.json>
-// Datei: { "<kurzadresse>": { "title": "", "slug": "", "menu_title": "", "text": "", "keywords": "", "strings": { "deutsch": "english" } },
-//          "@areas": { "<bereich-kurzadresse>": { "name": "", "desc": "" } } }
-$_SERVER["HTTP_HOST"] = $_SERVER["HTTP_HOST"] ?? "127.0.0.1:8765";
+// Uebersetzungen aus einer JSON-Datei einlesen (Kommandozeile). Von Hand gepflegte Eintraege bleiben.
+// Aufruf: php import.php <wordpress-verzeichnis> <sprache> <datei.json> [domain-der-seite]
+// Datei: { "<kurzadresse des tools>": { "title": "", "slug": "", "menu_title": "", "text": "", "keywords": "",
+//                                        "strings": { "<quelltext>": "<uebersetzung>" }, "code": { "<quellcode>": "<ersatz>" } },
+//          "@areas": { "<kurzadresse des bereichs>": { "name": "", "desc": "" } } }
+if (PHP_SAPI !== "cli") {
+    exit(1);
+}
+if ($argc < 4) {
+    fwrite(STDERR, "Aufruf: php import.php <wordpress-verzeichnis> <sprache> <datei.json> [domain-der-seite]\n");
+    exit(1);
+}
+$_SERVER["HTTP_HOST"] = $argv[4] ?? ($_SERVER["HTTP_HOST"] ?? "localhost");
 $_SERVER["REQUEST_URI"] = "/";
-require $argv[1] . "/wp-load.php";
+require rtrim($argv[1], "/") . "/wp-load.php";
+
 $lang = $argv[2];
-$data = json_decode(file_get_contents($argv[3]), true);
+if (!isset(djs_ml_extra_languages()[$lang])) {
+    fwrite(STDERR, "Die Seite fuehrt die Sprache '$lang' nicht (Einstellungen > Sprachen).\n");
+    exit(1);
+}
+$data = json_decode((string) file_get_contents($argv[3]), true);
 if (!is_array($data)) {
     fwrite(STDERR, "JSON nicht lesbar: " . json_last_error_msg() . "\n");
     exit(1);
 }
 foreach ($data as $slug => $tr) {
     if ($slug === "@areas") {
-        foreach ($tr as $area => $names) {
-            $term = get_term_by("slug", $area, TOOL_TAXONOMY);
+        foreach ((array) $tr as $area => $names) {
+            $term = get_term_by("slug", $area, djs_ml_tool_taxonomy());
             if ($term) {
-                update_term_meta($term->term_id, DJS_ML_META_PREFIX . $lang, wp_slash($names));
-                echo "Bereich $area: {$names['name']}\n";
+                djs_ml_save_term_translation($term->term_id, $lang, (array) $names);
+                echo "Bereich $area: " . ($names["name"] ?? "") . "\n";
+            } else {
+                echo "Bereich $area: nicht gefunden\n";
             }
         }
         continue;
@@ -28,13 +43,13 @@ foreach ($data as $slug => $tr) {
         echo "$slug: nicht gefunden\n";
         continue;
     }
-    // Von Hand gepflegte Eintraege (Backend) gewinnen gegen den maschinellen Lauf.
-    $have = djs_ml_translation($post->ID, $lang);
-    $manual = (array) ($have["manual"] ?? []);
-    $tr["strings"] = array_intersect_key((array) ($have["strings"] ?? []), $manual) + (array) ($tr["strings"] ?? []);
-    $tr["manual"] = $manual;
-    djs_ml_save_translation($post->ID, $lang, $tr);
+    djs_ml_import_translation($post->ID, $lang, (array) $tr);
+    [$done, $total] = djs_ml_coverage_cli($post, $lang);
+    echo "$slug: $done von $total Texten uebersetzt\n";
+}
+// Der Katalog-Index wird am Ende des Aufrufs neu gebaut (shutdown).
+
+function djs_ml_coverage_cli(WP_Post $post, string $lang): array {
     $all = DJS_ML_Translator::candidates($post->post_content);
-    $done = count(array_intersect_key($all, array_filter($tr["strings"] ?? [])));
-    echo "$slug: " . count($tr["strings"] ?? []) . " Eintraege, deckt $done von " . count($all) . " gefundenen Texten\n";
+    return [count(array_intersect_key($all, djs_ml_translation_raw($post->ID, $lang)["strings"])), count($all)];
 }

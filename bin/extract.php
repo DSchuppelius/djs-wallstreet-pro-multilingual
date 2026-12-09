@@ -1,9 +1,17 @@
 <?php
-// PROTOTYP-Werkzeug: uebersetzbare Texte aller Tools als JSON ausgeben.
-// Aufruf: php extract.php <wp-verzeichnis> [kurzadresse]
-$_SERVER["HTTP_HOST"] = $_SERVER["HTTP_HOST"] ?? "127.0.0.1:8765";
+// Uebersetzbare Texte der Tools als JSON ausgeben (Kommandozeile) - Vorlage fuer eine Uebersetzung.
+// Aufruf: php extract.php <wordpress-verzeichnis> [kurzadresse] [domain-der-seite]
+if (PHP_SAPI !== "cli") {
+    exit(1);
+}
+if ($argc < 2) {
+    fwrite(STDERR, "Aufruf: php extract.php <wordpress-verzeichnis> [kurzadresse] [domain-der-seite]\n");
+    exit(1);
+}
+$_SERVER["HTTP_HOST"] = $argv[3] ?? ($_SERVER["HTTP_HOST"] ?? "localhost");
 $_SERVER["REQUEST_URI"] = "/";
-require $argv[1] . "/wp-load.php";
+require rtrim($argv[1], "/") . "/wp-load.php";
+
 $out = [];
 foreach (get_posts(["post_type" => djs_ml_tool_type(), "post_status" => "publish", "posts_per_page" => -1, "name" => $argv[2] ?? ""]) as $post) {
     $out[$post->post_name] = [
@@ -15,4 +23,4 @@ foreach (get_posts(["post_type" => djs_ml_tool_type(), "post_status" => "publish
         "strings" => DJS_ML_Translator::candidates($post->post_content),
     ];
 }
-echo json_encode($out, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_PRETTY_PRINT);
+echo json_encode($out, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_PRETTY_PRINT) . "\n";
