@@ -2,8 +2,9 @@
 /*
 Plugin Name: DJS-Wallstreet-Pro Multilingual
 Plugin URI: https://github.com/DSchuppelius/djs-wallstreet-pro-multilingual
-Description: Mehrsprachigkeit fuer DJS-Wallstreet-Pro: Sprache in der Adresse, Woerterbuch je Tool, hreflang. PROTOTYP.
-Version: 0.1.0
+Update URI: https://github.com/DSchuppelius/djs-wallstreet-pro-multilingual/releases/latest/
+Description: Multilingual support for DJS-Wallstreet-Pro: language in the address (directory or subdomain), one dictionary per tool, hreflang.
+Version: 0.2.0
 Author: Daniel Joerg Schuppelius
 Author URI: https://schuppelius.org
 License: GNU General Public License v3 or later
@@ -14,13 +15,62 @@ Requires Plugins: djs-wallstreet-pro-core
 */
 defined('ABSPATH') or die('Hm, Are you ok?');
 
-const DJS_ML_VERSION = "0.1.0";
-// Uebersetzung eines Beitrags: ["title", "slug", "menu_title", "text", "keywords", "strings" => [deutsch => uebersetzt]]
+const DJS_ML_PLUGIN = "djs-wallstreet-pro-multilingual";
+// Einstellungen der Seite: ["mode" => "directory"|"subdomain", "languages" => ["en", ...]]
+const DJS_ML_OPTION = "djs_ml_settings";
+// Uebersetzung eines Beitrags oder Begriffs: Meta-Feld _djs_ml_<sprache>
 const DJS_ML_META_PREFIX = "_djs_ml_";
 
-require_once __DIR__ . "/includes/translator.php";
-require_once __DIR__ . "/includes/routing.php";
-require_once __DIR__ . "/includes/tools.php";
-if (is_admin()) {
-    require_once __DIR__ . "/includes/admin.php";
+if (!class_exists('DJS_Wallstreet_Pro_Multilingual') && class_exists('DJS_Base')) {
+    final class DJS_Wallstreet_Pro_Multilingual extends DJS_Base {
+        private static $instance = null;
+
+        // @return plugin|null
+        public static function instance() {
+            // Only run these methods if they haven't been ran previously
+            if (null === static::$instance) {
+                static::$instance = new DJS_Wallstreet_Pro_Multilingual();
+                static::$instance->setup_globals();
+                static::$instance->includes();
+
+                add_action('plugins_loaded', [static::$instance, 'load_plugin_textdomain']);
+            }
+
+            // Always return the instance
+            return static::$instance;
+        }
+
+        protected function setup_globals() {
+            parent::setup_globals();
+            /** Versions **********************************************************/
+            $this->version = '0.2.0';
+            $this->db_version = 'none';
+        }
+
+        public function version(): string {
+            return $this->version;
+        }
+
+        // Die Sprache wird beim Laden aus der Anfrage gelesen (routing.php) - vor dem Theme und
+        // bevor WordPress die Adresse aufloest. Deshalb laedt das Plugin sofort, nicht erst zu einer Aktion.
+        private function includes() {
+            require($this->includes_dir . "languages.php");
+            require($this->includes_dir . "routing.php");
+            require($this->includes_dir . "translator.php");
+            require($this->includes_dir . "translations.php");
+            require($this->includes_dir . "options.php");
+            require($this->includes_dir . "sitemaps.php");
+            require($this->includes_dir . "tools.php");
+            if (is_admin()) {
+                require($this->includes_dir . "admin/settings.php");
+                require($this->includes_dir . "admin/translate.php");
+            }
+        }
+    }
+
+    function djs_wallstreet_pro_multilingual() {
+        return DJS_Wallstreet_Pro_Multilingual::instance();
+    }
+
+    djs_wallstreet_pro_multilingual();
 }

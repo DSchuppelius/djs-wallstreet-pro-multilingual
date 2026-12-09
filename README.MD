@@ -2,24 +2,33 @@
 
 Multilingual support for sites running the DJS-Wallstreet-Pro theme and its plugins.
 
-**Status: prototype (0.1.0).** It works on test installations, but it is not ready for production use.
+**Status: early version (0.2.0).** Tested on a local single site and a local multisite network, not yet used in production.
 
 -   **Contributors:** DSchuppelius
--   **Version:** 0.1.0
--   **Requires Plugins:** djs-wallstreet-pro-core
+-   **Version:** 0.2.0
+-   **Requires Plugins:** djs-wallstreet-pro-core; for the tools DJS-Wallstreet-Pro Post-Types 1.23.0 or newer
 -   **License:** GNU General Public License v3 or later
 -   **License URI:** http://www.gnu.org/licenses/gpl.html
 
 ## What it does
 
-The content of a site stays in its main language (German). Other languages are added on top:
+The content of a site stays in its main language (the site language, e.g. German). Further languages are added on top:
 
--   **Language in the address**, per site either as a directory (`example.org/en/...`) or as a subdomain (`en.example.org/...`). Works in a multisite network; each site has its own setting.
--   **One post per tool, one dictionary per language.** A tool (post type of DJS-Wallstreet-Pro Post-Types) keeps its single German post. The translated page is rendered from that post and a dictionary `German text => translation`, applied to the text of the HTML and to the string literals of inline scripts. The calculation code exists once, so a fix reaches every language.
+-   **Language in the address**, per site either as a directory (`example.org/en/...`) or as a subdomain (`en.example.org/...`). Works in a multisite network; each site has its own settings.
+-   **One post per tool, one dictionary per language.** A tool (post type of DJS-Wallstreet-Pro Post-Types) keeps its single post. The translated page is rendered from that post and a dictionary `source text => translation`, applied to the text of the HTML and to the string literals of inline scripts. The calculation code exists once, so a fix reaches every language.
 -   **Number format** follows the language: `toLocaleString("de-DE")` becomes `toLocaleString("en-US")`.
--   **Translated title, address (slug), summary and search terms** per tool, used in the tool catalog.
--   **hreflang and canonical** links; views without a translation redirect to the main language.
--   **Editing by hand** in the backend (Toolbox → Translations). Entries changed by hand are marked and are not overwritten by a later machine translation.
+-   **Translated title, address, summary and search terms** per tool and translated names of the areas. The tool catalog shows them in the requested language, across the sites of a network.
+-   **Texts of theme and plugins** switch to the language file of the requested language.
+-   **Texts from settings** (title and introduction of the toolbox, notice below the tools) get a translation per language.
+-   **hreflang** links; a view without a translation redirects to the main language.
+-   **Sitemap per language:** `wp-sitemap.xml` under the address of a language lists only what exists in that language.
+-   **Editing by hand** in the backend. Entries changed by hand are marked and are not overwritten by a later import.
+
+## Settings
+
+*Settings > Languages* (per site): the further languages and the place of the language in the address.
+
+*Toolbox > Translations*: state of all tools; one page per tool and language with title, address, summary, search terms and every text of the content. The areas of the toolbox get their translated name on their own edit screen. The button *Texts from the settings* on the same page opens the texts of the toolbox settings (administrators).
 
 ## How a translation is stored
 
@@ -36,21 +45,51 @@ Post meta `_djs_ml_<language>` on the tool:
 | `manual`     | entries edited by hand                                                                      |
 | `code`       | script replacements: source code => replacement, applied to scripts before the dictionary   |
 
+A sentence with formatting or a link inside is one entry. The elements appear as numbered marks, their attributes stay out of the text:
+
+    source       Die <1>Kopfhöhe</1> muss mindestens 2,00 m betragen, siehe <2>Tabelle</2>.
+    translation  See the <2>table</2>: the <1>headroom</1> must be at least 2.00 m.
+
+The translation may reorder the marks but has to contain each of them once. An entry that does not is ignored and marked in the backend; the entries of the single parts apply instead. Text only counts as a sentence when words stand outside the formatting - two buttons or two columns side by side stay separate entries.
+
 Script replacements are for the few places where a script does not hold visible text as a plain string: a regular expression over labels (`/^(Steigung|Neigung)/`) or an ending appended in code (`"Podest" + "e"`).
+
+The flag `_djs_ml_on_<language>` (post meta) marks posts with a valid translation, `_djs_ml_slug_<language>` holds the translated address - both for queries.
+
+Texts from settings are stored per language in the option `djs_ml_texts_<language>` as `option => field => text` and put in place when the option is read on the site. The backend always sees the option as stored.
+
+## Sitemaps
+
+The sitemap of WordPress is served per language: `example.org/en/wp-sitemap.xml` or `en.example.org/wp-sitemap.xml` lists the translated tools and the areas of the toolbox. In directory mode the `robots.txt` generated by WordPress names the sitemaps of all languages; a `robots.txt` file on the server is not touched - add the line `Sitemap: https://example.org/en/wp-sitemap.xml` there by hand. Sitemaps of other plugins are not changed.
 
 ## Subdomains in a multisite network
 
 WordPress looks up the site by its domain before plugins are loaded. For `en.example.org` to reach the site `example.org`, copy `dropin/sunrise.php` to `wp-content/sunrise.php` (or merge it into an existing one) and add `define('SUNRISE', true);` to `wp-config.php`. DNS and the TLS certificate must cover the language subdomains.
 
-## Tools for the prototype
+## Command line
 
--   `php bin/extract.php <wordpress-dir> [slug]` prints the translatable texts of all tools as JSON.
--   `php bin/import.php <wordpress-dir> <language> <file.json>` reads translations; entries edited by hand are kept.
+-   `php bin/extract.php <wordpress-dir> [slug] [domain]` prints the translatable texts of the tools as JSON.
+-   `php bin/import.php <wordpress-dir> <language> <file.json> [domain]` reads translations; entries edited by hand are kept.
+
+## For developers
+
+| function / hook                   | purpose                                                                                         |
+| --------------------------------- | ----------------------------------------------------------------------------------------------- |
+| `djs_ml_current()`                | code of the requested language                                                                  |
+| `djs_ml_languages()`              | languages of the site, the main language first                                                  |
+| `djs_ml_url($url, $lang)`         | an address of this site in the version of a language                                            |
+| `djs_ml_switcher()`               | all languages with the address of the current view - the base for a language switcher           |
+| `djs_ml_neutral($callback)`       | run something as if the main language had been requested                                        |
+| filter `djs_ml_alternates`        | a part that translates content reports the language versions of the current view               |
+| filter `djs_ml_language_home`     | where a language starts when the current view has no version in it (the toolbox by default)     |
+| `djs_ml_register_option_texts()`  | register the text fields of an option for translation                                           |
+| filter `djs_ml_translated_post_types` | post types the sitemap of a further language lists                                              |
+| filter `djs_ml_translated_taxonomies` | taxonomies the sitemap of a further language lists                                              |
+| filter `djs_ml_known_languages`   | languages offered in the settings                                                               |
+| action `djs_ml_translation_saved` | after a translation of a post was saved                                                         |
 
 ## Known gaps
 
--   No language switcher yet (the theme will render it from `djs_ml_alternates()`).
--   In a network-wide catalog, tools of other sites stay in the main language.
--   No settings page: the address mode is the option `djs_ml_mode` (`directory` or `subdomain`).
--   No built-in machine translation.
--   Text split by inline markup (`<strong>`) is translated in fragments.
+-   No built-in machine translation; translations are imported from JSON or typed in.
+-   Sentences a script builds from several strings are still translated string by string.
+-   The sitemap of a further language does not list the overview of the toolbox itself (WordPress leaves archives out in every language); sitemaps of other plugins know nothing about languages.

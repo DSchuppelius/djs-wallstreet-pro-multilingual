@@ -1,5 +1,32 @@
 ### Versionhistory
 
+#### Version 0.2.0:
+    1. Structure of the DJS-Wallstreet-Pro plugins (DJS_Base), German language file
+    2. Settings > Languages: further languages and the place of the language in the address,
+       per site. The main language follows the site language
+    3. Tool catalog: translated titles, addresses and area names are stored in the catalog index
+       of DJS-Wallstreet-Pro Post-Types (1.23.0 or newer) - translated tools of other sites of a
+       network appear in the requested language, each with the address form of its site
+    4. Areas of the toolbox: translated name and description on the edit screen of the area
+    5. Translations page: tabs per language, state "title missing", script replacements are
+       checked before saving
+    6. Permalinks of translated tools carry the language everywhere (canonical, structured data)
+    7. Subdomains: stylesheets, scripts and fonts are served from the language subdomain
+    8. Language switcher: djs_ml_switcher() lists the languages of the site with the address of the
+       current view; a view without a version leads to the toolbox of that language (filter
+       djs_ml_language_home). The theme DJS-Wallstreet-Pro shows the switcher from 3.40.0
+    9. Directory mode: requests in the background (REST, admin-ajax.php) carry the language as
+       parameter djs_lang, so that search suggestions and the tool menu answer in the language
+       of the page
+   10. Sentences with formatting or a link inside are one entry with numbered marks
+       (<1>...</1>) instead of fragments; entries for the single parts keep working. A
+       translation whose marks do not match is ignored and marked on the translations page
+   11. Texts from the toolbox settings (titles, introductions, notice below the tools) can be
+       translated: Toolbox > Translations > Texts from the settings. The shared toolbox of a
+       network shows its translated title on the other sites
+   12. Sitemap of WordPress per language (/en/wp-sitemap.xml or en.example.org/wp-sitemap.xml)
+       with the translated tools and the areas; robots.txt names the sitemaps of all languages
+
 #### Version 0.1.0:
     1. Prototype
        1. Language in the address as directory (/en/) or subdomain (en.example.org), per site,
