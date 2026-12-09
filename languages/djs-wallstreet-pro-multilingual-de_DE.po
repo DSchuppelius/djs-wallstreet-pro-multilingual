@@ -10,6 +10,14 @@ msgstr ""
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 "X-Domain: djs-wallstreet-pro-multilingual\n"
 
+#: includes/tools.php
+msgid "Menu title"
+msgstr "Menütitel"
+
+#: includes/tools.php
+msgid "Search terms"
+msgstr "Suchbegriffe"
+
 #: includes/admin/network.php
 msgid "Languages of the network"
 msgstr "Sprachen des Netzwerks"
@@ -45,6 +53,14 @@ msgstr "Weitere Sprachen"
 #: includes/admin/network.php
 msgid "The main language of a site is its site language; if it is ticked here, that site simply skips it. A language only appears on a site where content has been translated into it."
 msgstr "Die Hauptsprache einer Website ist ihre Sprache der Website; ist sie hier angehakt, überspringt diese Website sie einfach. Eine Sprache erscheint auf einer Website nur dort, wo Inhalte in sie übersetzt sind."
+
+#: includes/admin/network.php includes/admin/settings.php
+msgid "Content"
+msgstr "Inhalte"
+
+#: includes/admin/network.php
+msgid "Listed are the content types of the main site. A site skips types it does not have."
+msgstr "Aufgeführt sind die Inhaltstypen der Hauptseite. Typen, die eine Website nicht hat, überspringt sie."
 
 #: includes/admin/network.php includes/admin/settings.php
 msgid "Language in the address"
@@ -103,6 +119,22 @@ msgid "Languages of the site"
 msgstr "Sprachen der Website"
 
 #: includes/admin/settings.php
+msgid "Content type"
+msgstr "Inhaltstyp"
+
+#: includes/admin/settings.php includes/admin/translate.php
+msgid "Translate"
+msgstr "Übersetzen"
+
+#: includes/admin/settings.php
+msgid "Show a translation only when it is complete"
+msgstr "Übersetzung erst zeigen, wenn sie vollständig ist"
+
+#: includes/admin/settings.php
+msgid "Complete means: the translation has a title and every text of the content is translated. Until then visitors of that language are led to the main language. Sensible for running text (posts, pages); for tools a translation with single texts left open is usually fine."
+msgstr "Vollständig heißt: Die Übersetzung hat einen Titel, und jeder Text des Inhalts ist übersetzt. Bis dahin werden Besucher dieser Sprache zur Hauptsprache geführt. Sinnvoll für Fließtext (Beiträge, Seiten); bei Tools ist eine Übersetzung mit einzelnen offenen Texten meist in Ordnung."
+
+#: includes/admin/settings.php
 msgid "Further languages: %1$s. Language in the address: %2$s."
 msgstr "Weitere Sprachen: %1$s. Sprache in der Adresse: %2$s."
 
@@ -127,6 +159,30 @@ msgid "A language only appears on the site where content has been translated int
 msgstr "Eine Sprache erscheint auf der Website nur dort, wo Inhalte in sie übersetzt sind. Texte von Theme und Plugins folgen deren Sprachdateien."
 
 #: includes/admin/translate.php
+msgid "Title"
+msgstr "Titel"
+
+#: includes/admin/translate.php
+msgid "The translation needs a title to be shown on the site."
+msgstr "Die Übersetzung braucht einen Titel, damit sie auf der Website erscheint."
+
+#: includes/admin/translate.php
+msgid "Address"
+msgstr "Adresse"
+
+#: includes/admin/translate.php
+msgid "Last part of the address of the translated page. Empty: as in the main language."
+msgstr "Letzter Teil der Adresse der übersetzten Seite. Leer: wie in der Hauptsprache."
+
+#: includes/admin/translate.php
+msgid "Summary"
+msgstr "Kurztext"
+
+#: includes/admin/translate.php
+msgid "Short text for overviews and search engines."
+msgstr "Kurzer Text für Übersichten und Suchmaschinen."
+
+#: includes/admin/translate.php
 msgid "title missing"
 msgstr "Titel fehlt"
 
@@ -135,16 +191,16 @@ msgid "not translated"
 msgstr "nicht übersetzt"
 
 #: includes/admin/translate.php
+msgid "waiting: incomplete"
+msgstr "wartet: unvollständig"
+
+#: includes/admin/translate.php
 msgid "online"
 msgstr "online"
 
 #: includes/admin/translate.php
 msgid "online, texts open"
 msgstr "online, Texte offen"
-
-#: includes/admin/translate.php
-msgid "Translations of the tools"
-msgstr "Übersetzungen der Tools"
 
 #: includes/admin/translate.php
 msgid "Translations"
@@ -159,40 +215,36 @@ msgid "You are not allowed to edit this translation."
 msgstr "Du darfst diese Übersetzung nicht bearbeiten."
 
 #: includes/admin/translate.php
-msgid "All tools"
-msgstr "Alle Tools"
+msgid "Overview"
+msgstr "Übersicht"
+
+#: includes/admin/translate.php
+msgid "Translations: %s"
+msgstr "Übersetzungen: %s"
 
 #: includes/admin/translate.php
 msgid "%1$d <small>of %2$d</small>"
 msgstr "%1$d <small>von %2$d</small>"
 
 #: includes/admin/translate.php
-msgid "Tools online in %s"
-msgstr "Tools online in %s"
+msgid "%1$s online in %2$s"
+msgstr "%1$s online in %2$s"
 
 #: includes/admin/translate.php
-msgid "Texts of the tools"
-msgstr "Texte der Tools"
+msgid "Texts of the content"
+msgstr "Texte des Inhalts"
 
 #: includes/admin/translate.php
-msgid "Areas"
-msgstr "Bereiche"
-
-#: includes/admin/translate.php
-msgid "Edit areas"
-msgstr "Bereiche bearbeiten"
+msgid "Categories and terms"
+msgstr "Kategorien und Begriffe"
 
 #: includes/admin/translate.php
 msgid "Texts from the settings"
 msgstr "Texte aus den Einstellungen"
 
 #: includes/admin/translate.php
-msgid "Translate"
-msgstr "Übersetzen"
-
-#: includes/admin/translate.php
-msgid "Search tools …"
-msgstr "Tools suchen …"
+msgid "Search …"
+msgstr "Suchen …"
 
 #: includes/admin/translate.php
 msgid "State"
@@ -203,12 +255,8 @@ msgid "All states"
 msgstr "Jeder Stand"
 
 #: includes/admin/translate.php
-msgid "%1 of %2 tools"
-msgstr "%1 von %2 Tools"
-
-#: includes/admin/translate.php
-msgid "Tool"
-msgstr "Tool"
+msgid "%1 of %2 entries"
+msgstr "%1 von %2 Einträgen"
 
 #: includes/admin/translate.php
 msgid "Title (%s)"
@@ -219,16 +267,16 @@ msgid "Texts"
 msgstr "Texte"
 
 #: includes/admin/translate.php
-msgid "Edit tool"
-msgstr "Tool bearbeiten"
+msgid "Edit"
+msgstr "Bearbeiten"
 
 #: includes/admin/translate.php
 msgid "View translation"
 msgstr "Übersetzung ansehen"
 
 #: includes/admin/translate.php
-msgid "No tools found."
-msgstr "Keine Tools gefunden."
+msgid "Nothing found."
+msgstr "Nichts gefunden."
 
 #: includes/admin/translate.php
 msgid "Translate: %s"
@@ -247,44 +295,12 @@ msgid "The script replacements are not valid JSON and were not saved."
 msgstr "Die Script-Ersetzungen sind kein gültiges JSON und wurden nicht gespeichert."
 
 #: includes/admin/translate.php
-msgid "Title"
-msgstr "Titel"
-
-#: includes/admin/translate.php
-msgid "The translation is shown on the site as soon as it has a title."
-msgstr "Die Übersetzung erscheint auf der Website, sobald sie einen Titel hat."
-
-#: includes/admin/translate.php
-msgid "Address"
-msgstr "Adresse"
-
-#: includes/admin/translate.php
-msgid "Last part of the address of the translated page. Empty: as in the main language."
-msgstr "Letzter Teil der Adresse der übersetzten Seite. Leer: wie in der Hauptsprache."
-
-#: includes/admin/translate.php
-msgid "Menu title"
-msgstr "Menütitel"
-
-#: includes/admin/translate.php
-msgid "Summary"
-msgstr "Kurztext"
-
-#: includes/admin/translate.php
-msgid "Short text for overviews and search engines."
-msgstr "Kurzer Text für Übersichten und Suchmaschinen."
-
-#: includes/admin/translate.php
-msgid "Search terms"
-msgstr "Suchbegriffe"
+msgid "For this content type a translation goes online only when it has a title and every text of the content is translated."
+msgstr "Bei diesem Inhaltstyp geht eine Übersetzung erst online, wenn sie einen Titel hat und jeder Text des Inhalts übersetzt ist."
 
 #: includes/admin/translate.php
 msgid "Details"
 msgstr "Angaben"
-
-#: includes/admin/translate.php
-msgid "Texts of the content"
-msgstr "Texte des Inhalts"
 
 #: includes/admin/translate.php
 msgid "An empty field keeps the text of the main language. Texts from a script: translate only what visitors read, and leave names of settings or states empty. Numbered marks such as <1>…</1> stand for formatting or a link inside a sentence: keep each of them once, around the matching words."
@@ -335,8 +351,8 @@ msgid "no longer in the content"
 msgstr "nicht mehr im Inhalt"
 
 #: includes/admin/translate.php
-msgid "The content of this tool holds no text to translate."
-msgstr "Der Inhalt dieses Tools enthält keinen Text zum Übersetzen."
+msgid "The content holds no text to translate."
+msgstr "Der Inhalt enthält keinen Text zum Übersetzen."
 
 #: includes/admin/translate.php
 msgid "Translations that are not used because their numbered marks do not match the source: %d"
@@ -419,8 +435,8 @@ msgid "Name (%s)"
 msgstr "Name (%s)"
 
 #: includes/admin/translate.php
-msgid "Empty: the area keeps its name in this language."
-msgstr "Leer: Der Bereich behält in dieser Sprache seinen Namen."
+msgid "Empty: the name stays as it is in this language."
+msgstr "Leer: Der Name bleibt in dieser Sprache, wie er ist."
 
 #: includes/admin/translate.php
 msgid "Description (%s)"

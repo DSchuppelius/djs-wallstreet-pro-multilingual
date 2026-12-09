@@ -39,10 +39,13 @@ function djs_ml_settings_sanitize($input): array {
     }
     $default = strtolower(substr(djs_ml_site_locale(), 0, 2));
     $languages = array_values(array_intersect(array_keys(djs_ml_known_languages()), array_map("sanitize_key", (array) ($input["languages"] ?? []))));
+    $types = array_values(array_intersect(array_keys(djs_ml_available_post_types()), array_map("sanitize_key", (array) ($input["types"] ?? []))));
     return [
         "own" => true,
         "mode" => ($input["mode"] ?? "") === "subdomain" ? "subdomain" : "directory",
         "languages" => array_values(array_diff($languages, [$default])),
+        "types" => $types,
+        "complete" => array_values(array_intersect($types, array_map("sanitize_key", (array) ($input["complete"] ?? [])))),
     ];
 }
 
@@ -50,6 +53,19 @@ add_filter("plugin_action_links_" . plugin_basename(dirname(__DIR__, 2) . "/mult
     array_unshift($links, sprintf('<a href="%s">%s</a>', esc_url(admin_url("options-general.php?page=" . DJS_ML_SETTINGS_PAGE)), esc_html__("Settings", DJS_ML_PLUGIN)));
     return $links;
 });
+
+// Auswahl der Inhaltstypen: uebersetzen ja/nein, erst zeigen wenn vollstaendig. $types: [name => beschriftung]
+function djs_ml_settings_types_field(string $name, array $types, array $settings): void {
+    printf('<table class="widefat striped" style="max-width:44rem"><thead><tr><th style="padding:8px 10px;width:auto">%s</th><th style="padding:8px 10px;width:auto">%s</th><th style="padding:8px 10px;width:auto">%s</th></tr></thead><tbody>',
+        esc_html__("Content type", DJS_ML_PLUGIN), esc_html__("Translate", DJS_ML_PLUGIN), esc_html__("Show a translation only when it is complete", DJS_ML_PLUGIN));
+    foreach ($types as $type => $label) {
+        printf('<tr><td><strong>%1$s</strong> <code>%2$s</code></td><td><input type="checkbox" name="%3$s[types][]" value="%2$s" aria-label="%4$s"%5$s></td><td><input type="checkbox" name="%3$s[complete][]" value="%2$s" aria-label="%6$s"%7$s></td></tr>',
+            esc_html($label), esc_attr($type), esc_attr($name), esc_attr__("Translate", DJS_ML_PLUGIN), checked(in_array($type, $settings["types"], true), true, false),
+            esc_attr__("Show a translation only when it is complete", DJS_ML_PLUGIN), checked(in_array($type, $settings["complete"], true), true, false));
+    }
+    echo '</tbody></table>';
+    echo '<p class="description">' . esc_html__("Complete means: the translation has a title and every text of the content is translated. Until then visitors of that language are led to the main language. Sensible for running text (posts, pages); for tools a translation with single texts left open is usually fine.", DJS_ML_PLUGIN) . '</p>';
+}
 
 function djs_ml_settings_page(): void {
     if (!current_user_can("manage_options")) {
@@ -104,6 +120,12 @@ function djs_ml_settings_page(): void {
                                 esc_attr(DJS_ML_OPTION), esc_attr($code), checked(in_array($code, $settings["languages"], true), true, false), esc_html($language["name"]), esc_html($code));
                         } ?>
                         <p class="description"><?php echo esc_html__("A language only appears on the site where content has been translated into it. Texts of theme and plugins follow their language files.", DJS_ML_PLUGIN); ?></p>
+                    </fieldset></td>
+                </tr>
+                <tr>
+                    <th scope="row"><?php echo esc_html__("Content", DJS_ML_PLUGIN); ?></th>
+                    <td><fieldset class="djs-ml-own">
+                        <?php djs_ml_settings_types_field(DJS_ML_OPTION, array_map(static fn($type) => $type->labels->name, djs_ml_available_post_types()), $settings); ?>
                     </fieldset></td>
                 </tr>
                 <tr>

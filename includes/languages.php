@@ -32,11 +32,16 @@ function djs_ml_known_languages(): array {
     return $known;
 }
 
+// "types": Inhaltstypen, die uebersetzt werden (ohne Angabe nur die Tools - der Stand vor 0.5.0).
+// "complete": Typen, deren Uebersetzung erst erscheint, wenn jeder Text des Inhalts uebersetzt ist.
 function djs_ml_settings_clean($settings): array {
     $settings = is_array($settings) ? $settings : [];
+    $list = static fn($value): array => array_values(array_unique(array_filter(array_map("sanitize_key", (array) $value))));
     return [
         "mode" => ($settings["mode"] ?? "") === "subdomain" ? "subdomain" : "directory",
-        "languages" => array_values(array_filter(array_map("strval", (array) ($settings["languages"] ?? [])))),
+        "languages" => $list($settings["languages"] ?? []),
+        "types" => isset($settings["types"]) ? $list($settings["types"]) : [defined("TOOL_POST_TYPE") ? TOOL_POST_TYPE : "wallstreet_tool"],
+        "complete" => $list($settings["complete"] ?? []),
     ];
 }
 
@@ -100,4 +105,38 @@ function djs_ml_extra_languages(): array {
 // Wo steht die Sprache in der Adresse? "directory": example.org/en/...  "subdomain": en.example.org/...
 function djs_ml_mode(): string {
     return defined("DJS_ML_MODE") ? (DJS_ML_MODE === "subdomain" ? "subdomain" : "directory") : djs_ml_settings()["mode"];
+}
+
+// Inhaltstypen, die diese Seite uebersetzt (nur solche, die es gibt). Erst ab "init" vollstaendig.
+function djs_ml_post_types(): array {
+    return array_values(array_filter((array) apply_filters("djs_ml_post_types", djs_ml_settings()["types"]), "post_type_exists"));
+}
+
+function djs_ml_is_translated_type($type): bool {
+    return is_string($type) && in_array($type, djs_ml_post_types(), true);
+}
+
+// Erscheint die Uebersetzung eines Typs erst, wenn sie vollstaendig ist?
+function djs_ml_complete_only(string $type): bool {
+    return in_array($type, djs_ml_settings()["complete"], true);
+}
+
+// Inhaltstypen, die sich zur Uebersetzung anbieten: oeffentliche, ohne Anhaenge.
+function djs_ml_available_post_types(): array {
+    $types = get_post_types(["public" => true], "objects");
+    unset($types["attachment"]);
+    return $types;
+}
+
+// Taxonomien der uebersetzten Typen (Kategorien, Schlagwoerter, Bereiche der Toolbox ...).
+function djs_ml_taxonomies(): array {
+    $taxonomies = [];
+    foreach (djs_ml_post_types() as $type) {
+        foreach (get_object_taxonomies($type, "objects") as $name => $taxonomy) {
+            if ($taxonomy->public && $name !== "post_format") {
+                $taxonomies[$name] = true;
+            }
+        }
+    }
+    return (array) apply_filters("djs_ml_taxonomies", array_keys($taxonomies));
 }

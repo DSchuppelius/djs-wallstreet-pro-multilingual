@@ -8,6 +8,14 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "X-Domain: djs-wallstreet-pro-multilingual\n"
 
+#: includes/tools.php
+msgid "Menu title"
+msgstr ""
+
+#: includes/tools.php
+msgid "Search terms"
+msgstr ""
+
 #: includes/admin/network.php
 msgid "Languages of the network"
 msgstr ""
@@ -42,6 +50,14 @@ msgstr ""
 
 #: includes/admin/network.php
 msgid "The main language of a site is its site language; if it is ticked here, that site simply skips it. A language only appears on a site where content has been translated into it."
+msgstr ""
+
+#: includes/admin/network.php includes/admin/settings.php
+msgid "Content"
+msgstr ""
+
+#: includes/admin/network.php
+msgid "Listed are the content types of the main site. A site skips types it does not have."
 msgstr ""
 
 #: includes/admin/network.php includes/admin/settings.php
@@ -101,6 +117,22 @@ msgid "Languages of the site"
 msgstr ""
 
 #: includes/admin/settings.php
+msgid "Content type"
+msgstr ""
+
+#: includes/admin/settings.php includes/admin/translate.php
+msgid "Translate"
+msgstr ""
+
+#: includes/admin/settings.php
+msgid "Show a translation only when it is complete"
+msgstr ""
+
+#: includes/admin/settings.php
+msgid "Complete means: the translation has a title and every text of the content is translated. Until then visitors of that language are led to the main language. Sensible for running text (posts, pages); for tools a translation with single texts left open is usually fine."
+msgstr ""
+
+#: includes/admin/settings.php
 msgid "Further languages: %1$s. Language in the address: %2$s."
 msgstr ""
 
@@ -125,6 +157,30 @@ msgid "A language only appears on the site where content has been translated int
 msgstr ""
 
 #: includes/admin/translate.php
+msgid "Title"
+msgstr ""
+
+#: includes/admin/translate.php
+msgid "The translation needs a title to be shown on the site."
+msgstr ""
+
+#: includes/admin/translate.php
+msgid "Address"
+msgstr ""
+
+#: includes/admin/translate.php
+msgid "Last part of the address of the translated page. Empty: as in the main language."
+msgstr ""
+
+#: includes/admin/translate.php
+msgid "Summary"
+msgstr ""
+
+#: includes/admin/translate.php
+msgid "Short text for overviews and search engines."
+msgstr ""
+
+#: includes/admin/translate.php
 msgid "title missing"
 msgstr ""
 
@@ -133,15 +189,15 @@ msgid "not translated"
 msgstr ""
 
 #: includes/admin/translate.php
+msgid "waiting: incomplete"
+msgstr ""
+
+#: includes/admin/translate.php
 msgid "online"
 msgstr ""
 
 #: includes/admin/translate.php
 msgid "online, texts open"
-msgstr ""
-
-#: includes/admin/translate.php
-msgid "Translations of the tools"
 msgstr ""
 
 #: includes/admin/translate.php
@@ -157,7 +213,11 @@ msgid "You are not allowed to edit this translation."
 msgstr ""
 
 #: includes/admin/translate.php
-msgid "All tools"
+msgid "Overview"
+msgstr ""
+
+#: includes/admin/translate.php
+msgid "Translations: %s"
 msgstr ""
 
 #: includes/admin/translate.php
@@ -165,19 +225,15 @@ msgid "%1$d <small>of %2$d</small>"
 msgstr ""
 
 #: includes/admin/translate.php
-msgid "Tools online in %s"
+msgid "%1$s online in %2$s"
 msgstr ""
 
 #: includes/admin/translate.php
-msgid "Texts of the tools"
+msgid "Texts of the content"
 msgstr ""
 
 #: includes/admin/translate.php
-msgid "Areas"
-msgstr ""
-
-#: includes/admin/translate.php
-msgid "Edit areas"
+msgid "Categories and terms"
 msgstr ""
 
 #: includes/admin/translate.php
@@ -185,11 +241,7 @@ msgid "Texts from the settings"
 msgstr ""
 
 #: includes/admin/translate.php
-msgid "Translate"
-msgstr ""
-
-#: includes/admin/translate.php
-msgid "Search tools …"
+msgid "Search …"
 msgstr ""
 
 #: includes/admin/translate.php
@@ -201,11 +253,7 @@ msgid "All states"
 msgstr ""
 
 #: includes/admin/translate.php
-msgid "%1 of %2 tools"
-msgstr ""
-
-#: includes/admin/translate.php
-msgid "Tool"
+msgid "%1 of %2 entries"
 msgstr ""
 
 #: includes/admin/translate.php
@@ -217,7 +265,7 @@ msgid "Texts"
 msgstr ""
 
 #: includes/admin/translate.php
-msgid "Edit tool"
+msgid "Edit"
 msgstr ""
 
 #: includes/admin/translate.php
@@ -225,7 +273,7 @@ msgid "View translation"
 msgstr ""
 
 #: includes/admin/translate.php
-msgid "No tools found."
+msgid "Nothing found."
 msgstr ""
 
 #: includes/admin/translate.php
@@ -245,43 +293,11 @@ msgid "The script replacements are not valid JSON and were not saved."
 msgstr ""
 
 #: includes/admin/translate.php
-msgid "Title"
-msgstr ""
-
-#: includes/admin/translate.php
-msgid "The translation is shown on the site as soon as it has a title."
-msgstr ""
-
-#: includes/admin/translate.php
-msgid "Address"
-msgstr ""
-
-#: includes/admin/translate.php
-msgid "Last part of the address of the translated page. Empty: as in the main language."
-msgstr ""
-
-#: includes/admin/translate.php
-msgid "Menu title"
-msgstr ""
-
-#: includes/admin/translate.php
-msgid "Summary"
-msgstr ""
-
-#: includes/admin/translate.php
-msgid "Short text for overviews and search engines."
-msgstr ""
-
-#: includes/admin/translate.php
-msgid "Search terms"
+msgid "For this content type a translation goes online only when it has a title and every text of the content is translated."
 msgstr ""
 
 #: includes/admin/translate.php
 msgid "Details"
-msgstr ""
-
-#: includes/admin/translate.php
-msgid "Texts of the content"
 msgstr ""
 
 #: includes/admin/translate.php
@@ -333,7 +349,7 @@ msgid "no longer in the content"
 msgstr ""
 
 #: includes/admin/translate.php
-msgid "The content of this tool holds no text to translate."
+msgid "The content holds no text to translate."
 msgstr ""
 
 #: includes/admin/translate.php
@@ -417,7 +433,7 @@ msgid "Name (%s)"
 msgstr ""
 
 #: includes/admin/translate.php
-msgid "Empty: the area keeps its name in this language."
+msgid "Empty: the name stays as it is in this language."
 msgstr ""
 
 #: includes/admin/translate.php

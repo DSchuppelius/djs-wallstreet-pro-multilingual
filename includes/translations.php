@@ -28,14 +28,64 @@ function djs_ml_translation_raw(int $post_id, string $lang): array {
     return (is_array($data) ? $data : []) + djs_ml_translation_defaults();
 }
 
-// Uebersetzung eines Beitrags oder null. Sie gilt, sobald sie einen Titel hat.
+// Stand einer Uebersetzung: [uebersetzte Texte, Texte gesamt, hat sie einen Titel?]
+// Das Zerlegen grosser Inhalte kostet Zeit - das Ergebnis liegt am Beitrag, bis sich Inhalt oder
+// Woerterbuch aendern.
+function djs_ml_coverage(WP_Post $post, string $lang): array {
+    $raw = djs_ml_translation_raw($post->ID, $lang);
+    $key = md5($post->post_content . "\n" . implode("\n", array_keys((array) $raw["strings"])));
+    $stat = get_post_meta($post->ID, "_djs_ml_stat_" . $lang, true);
+    if (!is_array($stat) || ($stat["key"] ?? "") !== $key) {
+        $all = DJS_ML_Translator::candidates($post->post_content);
+        $done = 0;
+        foreach ($all as $source => $info) {
+            $text = (string) ($raw["strings"][$source] ?? "");
+            $done += $text !== "" && DJS_ML_Translator::placeholders_match((string) $source, $text) ? 1 : 0;
+        }
+        $stat = ["key" => $key, "done" => $done, "total" => count($all)];
+        update_post_meta($post->ID, "_djs_ml_stat_" . $lang, $stat);
+    }
+    return [(int) $stat["done"], (int) $stat["total"], $raw["title"] !== ""];
+}
+
+// Kennzeichen "Uebersetzung gilt" neu bestimmen (_djs_ml_on_<sprache>): Sie braucht einen Titel
+// und - bei Typen mit "nur vollstaendig" - jeden Text des Inhalts.
+function djs_ml_refresh_state(int $post_id, string $lang): bool {
+    $post = get_post($post_id);
+    $on = false;
+    if ($post) {
+        [$done, $total, $titled] = djs_ml_coverage($post, $lang);
+        $on = $titled && (!djs_ml_complete_only($post->post_type) || $done >= $total);
+    }
+    update_post_meta($post_id, "_djs_ml_on_" . $lang, $on ? "1" : "0");
+    return $on;
+}
+
+// Aendert sich der Inhalt, kann eine vollstaendige Uebersetzung unvollstaendig werden.
+add_action("save_post", static function (int $post_id, WP_Post $post): void {
+    if (wp_is_post_revision($post_id) || !djs_ml_is_translated_type($post->post_type)) {
+        return;
+    }
+    foreach (array_keys(djs_ml_extra_languages()) as $lang) {
+        if (metadata_exists("post", $post_id, DJS_ML_META_PREFIX . $lang)) {
+            djs_ml_refresh_state($post_id, $lang);
+        }
+    }
+}, 20, 2);
+
+// Uebersetzung eines Beitrags oder null. Sie gilt, sobald sie einen Titel hat - und vollstaendig
+// ist, wo die Einstellungen das verlangen.
 function djs_ml_translation(int $post_id, ?string $lang = null): ?array {
     $lang = $lang ?? djs_ml_current();
     if ($lang === djs_ml_default() || !isset(djs_ml_languages()[$lang])) {
         return null;
     }
-    $data = djs_ml_translation_raw($post_id, $lang);
-    return $data["title"] !== "" ? $data : null;
+    $on = get_post_meta($post_id, "_djs_ml_on_" . $lang, true);
+    if ($on === "") {
+        // Uebersetzungen aus der Zeit vor dem Kennzeichen
+        $on = metadata_exists("post", $post_id, DJS_ML_META_PREFIX . $lang) && djs_ml_refresh_state($post_id, $lang) ? "1" : "0";
+    }
+    return $on === "1" ? djs_ml_translation_raw($post_id, $lang) : null;
 }
 
 function djs_ml_save_translation(int $post_id, string $lang, array $data): void {
@@ -52,12 +102,8 @@ function djs_ml_save_translation(int $post_id, string $lang, array $data): void 
 
     update_post_meta($post_id, DJS_ML_META_PREFIX . $lang, wp_slash($data));
     update_post_meta($post_id, "_djs_ml_slug_" . $lang, $data["slug"]);
-    // Kennzeichen "gilt" einzeln, damit Abfragen danach filtern koennen (Sitemap).
-    if ($data["title"] !== "") {
-        update_post_meta($post_id, "_djs_ml_on_" . $lang, "1");
-    } else {
-        delete_post_meta($post_id, "_djs_ml_on_" . $lang);
-    }
+    // Kennzeichen "gilt" einzeln, damit Abfragen danach filtern koennen (Listen, Sitemap).
+    djs_ml_refresh_state($post_id, $lang);
     do_action("djs_ml_translation_saved", $post_id, $lang, $data);
 }
 
@@ -79,7 +125,7 @@ function djs_ml_import_translation(int $post_id, string $lang, array $data): voi
 // Beitrag zu einer uebersetzten Kurzadresse.
 function djs_ml_post_by_slug(string $slug, string $lang, string $post_type): ?WP_Post {
     $ids = get_posts([
-        "post_type" => $post_type, "post_status" => "publish", "posts_per_page" => 1, "fields" => "ids", "no_found_rows" => true,
+        "post_type" => $post_type, "post_status" => "publish", "posts_per_page" => 1, "fields" => "ids", "no_found_rows" => true, "djs_ml_all" => true,
         "meta_key" => "_djs_ml_slug_" . $lang, "meta_value" => sanitize_title($slug),
     ]);
     return $ids ? get_post($ids[0]) : null;
@@ -104,3 +150,21 @@ function djs_ml_save_term_translation(int $term_id, string $lang, array $data): 
     }
     do_action("djs_ml_term_translation_saved", $term_id, $lang, $data);
 }
+
+// Aendern sich die Einstellungen (Typen, "nur vollstaendig") - auch die des Netzwerks -, stimmen die
+// Kennzeichen nicht mehr. Jede Seite gleicht sie beim naechsten Aufruf im Backend ab.
+add_action("admin_init", static function (): void {
+    $settings = djs_ml_settings();
+    $key = md5((string) wp_json_encode([$settings["types"], $settings["complete"], $settings["languages"]]));
+    if (get_option("djs_ml_state_key") === $key) {
+        return;
+    }
+    update_option("djs_ml_state_key", $key, false);
+    foreach (array_keys(djs_ml_extra_languages()) as $lang) {
+        $ids = get_posts(["post_type" => "any", "post_status" => "any", "posts_per_page" => -1, "fields" => "ids", "no_found_rows" => true, "djs_ml_all" => true,
+            "meta_query" => [["key" => DJS_ML_META_PREFIX . $lang, "compare" => "EXISTS"]]]);
+        foreach ($ids as $post_id) {
+            djs_ml_refresh_state((int) $post_id, $lang);
+        }
+    }
+});

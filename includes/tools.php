@@ -9,8 +9,9 @@
  */
 defined('ABSPATH') or die('Hm, Are you ok?');
 
-// Anbindung der Tools (Inhaltstyp und Katalog von DJS-Wallstreet-Pro Post-Types): Inhalt, Titel und
-// Adresse eines Tools in der aufgerufenen Sprache, Sprachfelder fuer den Katalog-Index.
+// Eigenheiten der Tools (Inhaltstyp und Katalog von DJS-Wallstreet-Pro Post-Types): Sprachfelder fuer
+// den Katalog-Index, Texte aus den Einstellungen der Toolbox, Einstieg einer Sprache. Inhalt, Titel
+// und Adresse regelt content.php wie fuer jeden uebersetzten Typ.
 // Der Katalog selbst (Uebersicht, Menue, Suche) liest die Sprachfelder im Post-Types-Plugin.
 
 function djs_ml_tool_type(): string {
@@ -26,69 +27,10 @@ function djs_ml_tool_taxonomy(): string {
     return defined("TOOL_TAXONOMY") ? TOOL_TAXONOMY : "wallstreet_tool_area";
 }
 
-// Aus der Adresse der Hauptsprache die einer Sprache machen: uebersetzte Kurzadresse, Sprachkuerzel.
-function djs_ml_translated_tool_url(string $url, WP_Post $post, string $lang): string {
-    $url = djs_ml_url($url, djs_ml_default());
-    $tr = djs_ml_translation($post->ID, $lang);
-    // Tools mit externer Adresse fuehren in jeder Sprache dorthin.
-    if (!$tr || !djs_ml_url_within($url, djs_ml_base(djs_ml_default()))) {
-        return $url;
-    }
-    if ($tr["slug"] !== "" && $post->post_name !== "") {
-        $url = (string) preg_replace('~/' . preg_quote($post->post_name, "~") . '(/?)$~', "/" . $tr["slug"] . '$1', $url);
-    }
-    return djs_ml_url($url, $lang);
-}
-
 // Adresse eines Tools in einer Sprache; ohne Uebersetzung die der Hauptsprache.
 function djs_ml_tool_url(WP_Post $post, string $lang): string {
-    $url = (string) djs_ml_neutral(static fn() => get_permalink($post));
-    return $lang === djs_ml_default() ? $url : djs_ml_translated_tool_url($url, $post, $lang);
+    return djs_ml_post_url($post, $lang);
 }
-
-add_filter("post_type_link", function ($url, $post, $leavename = false) {
-    if (djs_ml_is_default() || $leavename || !$post instanceof WP_Post || $post->post_type !== djs_ml_tool_type()) {
-        return $url;
-    }
-    return djs_ml_translated_tool_url((string) $url, $post, djs_ml_current());
-}, 20, 3);
-
-// Uebersicht und Bereiche gibt es in jeder Sprache.
-function djs_ml_tool_overview_link($url) {
-    return djs_ml_is_default() || !is_string($url) ? $url : djs_ml_url($url, djs_ml_current());
-}
-add_filter("post_type_archive_link", static fn($url, $type) => $type === djs_ml_tool_type() ? djs_ml_tool_overview_link($url) : $url, 20, 2);
-add_filter("term_link", static fn($url, $term, $taxonomy) => $taxonomy === djs_ml_tool_taxonomy() ? djs_ml_tool_overview_link($url) : $url, 20, 3);
-
-// Uebersetzte Kurzadresse -> Beitrag
-add_filter("request", function (array $vars): array {
-    $type = djs_ml_tool_type();
-    if (djs_ml_is_default() || is_admin() || empty($vars[$type]) || !is_string($vars[$type])) {
-        return $vars;
-    }
-    $post = djs_ml_post_by_slug($vars[$type], djs_ml_current(), $type);
-    if ($post) {
-        $vars[$type] = $vars["name"] = $post->post_name;
-    }
-    return $vars;
-}, 5);
-
-add_filter("djs_ml_alternates", function (array $alternates, string $request_url): array {
-    $type = djs_ml_tool_type();
-    if (is_singular($type)) {
-        $post = get_queried_object();
-        foreach (array_keys(djs_ml_languages()) as $code) {
-            if ($code === djs_ml_default() || djs_ml_translation($post->ID, $code)) {
-                $alternates[$code] = djs_ml_tool_url($post, $code);
-            }
-        }
-    } elseif (is_post_type_archive($type) || is_tax(djs_ml_tool_taxonomy())) {
-        foreach (array_keys(djs_ml_languages()) as $code) {
-            $alternates[$code] = djs_ml_url($request_url, $code);
-        }
-    }
-    return $alternates;
-}, 10, 2);
 
 // Einstieg einer Sprache, solange nur die Tools uebersetzt sind: die Toolbox - sofern dort
 // mindestens ein Tool in dieser Sprache steht.
@@ -104,46 +46,19 @@ add_filter("djs_ml_language_home", function ($url, $lang) {
     return $url;
 }, 10, 2);
 
-// Inhalt: vor Bloecken und Kurzcodes, auf dem gespeicherten Text.
-add_filter("the_content", function ($content) {
-    if (djs_ml_is_default() || !is_string($content) || get_post_type() !== djs_ml_tool_type()) {
-        return $content;
+// Angaben eines Tools auf der Uebersetzungsseite: Kurztext aus der Zusammenfassung, dazu Menuetitel und Suchbegriffe.
+add_filter("djs_ml_post_fields", function (array $fields, $post): array {
+    if (!$post instanceof WP_Post || $post->post_type !== djs_ml_tool_type()) {
+        return $fields;
     }
-    $tr = djs_ml_translation((int) get_the_ID());
-    if (!$tr || (!$tr["strings"] && !$tr["code"])) {
-        return $content;
+    if (function_exists("djs_tool_summary")) {
+        $fields["text"][1] = (string) djs_tool_summary($post, 160);
     }
-    $languages = djs_ml_languages();
-    return DJS_ML_Translator::translate($content, $tr["strings"], $languages[djs_ml_default()]["tag"], $languages[djs_ml_current()]["tag"], $tr["code"]);
-}, 5);
-
-function djs_ml_tool_title($title, $post = null) {
-    $id = $post instanceof WP_Post ? $post->ID : (int) $post;
-    if (djs_ml_is_default() || is_admin() || !$id || get_post_type($id) !== djs_ml_tool_type()) {
-        return $title;
-    }
-    $tr = djs_ml_translation($id);
-    return $tr ? $tr["title"] : $title;
-}
-add_filter("the_title", "djs_ml_tool_title", 20, 2);
-add_filter("single_post_title", "djs_ml_tool_title", 20, 2);
-
-// Bereiche: Name und Beschreibung in der aufgerufenen Sprache.
-add_filter("get_" . djs_ml_tool_taxonomy(), function ($term) {
-    if (djs_ml_is_default() || is_admin() || !$term instanceof WP_Term) {
-        return $term;
-    }
-    $tr = djs_ml_term_translation($term->term_id);
-    if ($tr) {
-        $term->name = $tr["name"];
-        $term->description = $tr["desc"] !== "" ? $tr["desc"] : $term->description;
-    }
-    return $term;
-}, 20);
-
-// Sitemap je Sprache: Tools und ihre Bereiche.
-add_filter("djs_ml_translated_post_types", static fn($types) => array_merge((array) $types, [djs_ml_tool_type()]));
-add_filter("djs_ml_translated_taxonomies", static fn($taxonomies) => array_merge((array) $taxonomies, [djs_ml_tool_taxonomy()]));
+    return array_slice($fields, 0, 2, true)
+        + ["menu_title" => [__("Menu title", DJS_ML_PLUGIN), (string) get_post_meta($post->ID, "_djs_tool_menu_title", true), ""]]
+        + array_slice($fields, 2, null, true)
+        + ["keywords" => [__("Search terms", DJS_ML_PLUGIN), (string) get_post_meta($post->ID, "_djs_tool_keywords", true), ""]];
+}, 10, 2);
 
 // ---------- Texte aus den Einstellungen der Toolbox ----------
 
@@ -234,7 +149,7 @@ add_filter("djs_tools_site_i18n", function ($i18n, $record) {
 }, 10, 2);
 
 // Toolbox und Databox dieser Seite in der aufgerufenen Sprache.
-add_filter("djs_tool_archive_url", "djs_ml_tool_overview_link", 20);
+add_filter("djs_tool_archive_url", static fn($url) => djs_ml_is_translated_type(djs_ml_tool_type()) ? djs_ml_list_link($url) : $url, 20);
 
 // Aendert sich eine Uebersetzung, gehoert sie in den Index.
 function djs_ml_tools_index_outdated(): void {
