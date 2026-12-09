@@ -33,10 +33,11 @@ function djs_ml_translation_raw(int $post_id, string $lang): array {
 // Woerterbuch aendern.
 function djs_ml_coverage(WP_Post $post, string $lang): array {
     $raw = djs_ml_translation_raw($post->ID, $lang);
-    $key = md5($post->post_content . "\n" . implode("\n", array_keys((array) $raw["strings"])));
+    // Die Ziffer steigt, wenn sich aendert, was als Text zaehlt - dann gilt kein gespeicherter Stand mehr.
+    $key = md5("2\n" . djs_ml_post_text_key($post) . "\n" . implode("\n", array_keys((array) $raw["strings"])));
     $stat = get_post_meta($post->ID, "_djs_ml_stat_" . $lang, true);
     if (!is_array($stat) || ($stat["key"] ?? "") !== $key) {
-        $all = DJS_ML_Translator::candidates($post->post_content);
+        $all = djs_ml_post_candidates($post);
         $done = 0;
         foreach ($all as $source => $info) {
             $text = (string) ($raw["strings"][$source] ?? "");
@@ -155,7 +156,7 @@ function djs_ml_save_term_translation(int $term_id, string $lang, array $data): 
 // Kennzeichen nicht mehr. Jede Seite gleicht sie beim naechsten Aufruf im Backend ab.
 add_action("admin_init", static function (): void {
     $settings = djs_ml_settings();
-    $key = md5((string) wp_json_encode([$settings["types"], $settings["complete"], $settings["languages"]]));
+    $key = md5((string) wp_json_encode([$settings["types"], $settings["complete"], $settings["languages"], "2"]));
     if (get_option("djs_ml_state_key") === $key) {
         return;
     }

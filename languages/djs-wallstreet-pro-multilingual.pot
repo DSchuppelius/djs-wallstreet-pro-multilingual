@@ -8,6 +8,10 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "X-Domain: djs-wallstreet-pro-multilingual\n"
 
+#: includes/forms.php
+msgid "Forms"
+msgstr ""
+
 #: includes/frame.php
 msgid "Site title"
 msgstr ""
@@ -374,6 +378,10 @@ msgstr ""
 
 #: includes/admin/translate.php
 msgid "script"
+msgstr ""
+
+#: includes/admin/translate.php
+msgid "field"
 msgstr ""
 
 #: includes/admin/translate.php

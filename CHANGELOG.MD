@@ -1,5 +1,19 @@
 ### Versionhistory
 
+#### Version 0.7.0:
+    1. Fields of the content types (post meta): their texts belong to the dictionary of the
+       post - on the translation page, in the state and in export and import. For the types of
+       DJS-Wallstreet-Pro Post-Types (slider, service, portfolio, testimonial, team) the text
+       fields are named; other types offer every public field that holds text
+    2. Addresses of this site in such fields (button of a slider, link of a service) lead to
+       the language version
+    3. Forms of Contact Form 7: labels, placeholders, button and messages, translated under
+       "Settings, menus and widgets"
+    4. A shortcode standing alone in the content no longer counts as text to translate; the
+       stored states are recomputed
+    5. Fixed: links in the content led to the address of the main language under the language
+       (one redirect more) since 0.6.0
+
 #### Version 0.6.0:
     1. The frame of the site: site title, tagline and the text fields of the Customizer (theme
        and plugins) get a translation per language. The plugin notes the text fields when the

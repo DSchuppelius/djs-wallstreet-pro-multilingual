@@ -195,7 +195,9 @@ function djs_ml_internal_url(string $url, string $lang): string {
     }
     $key = $lang . "|" . $absolute;
     if (!isset($known[$key])) {
-        $post = ($id = url_to_postid($absolute)) ? get_post($id) : null;
+        // In der Hauptsprache nachschlagen: Dort gelten deren Adressen und die Startseite ohne Sprachkuerzel.
+        $id = (int) djs_ml_neutral(static fn() => url_to_postid($absolute));
+        $post = $id ? get_post($id) : null;
         if ($post && djs_ml_is_translated_type($post->post_type)) {
             $suffix = (string) preg_replace('~^[^?#]*~', "", $absolute);
             $known[$key] = djs_ml_translation($post->ID, $lang) ? djs_ml_post_url($post, $lang) . $suffix : $absolute;

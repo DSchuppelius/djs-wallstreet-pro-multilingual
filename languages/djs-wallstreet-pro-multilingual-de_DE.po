@@ -10,6 +10,10 @@ msgstr ""
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 "X-Domain: djs-wallstreet-pro-multilingual\n"
 
+#: includes/forms.php
+msgid "Forms"
+msgstr "Formulare"
+
 #: includes/frame.php
 msgid "Site title"
 msgstr "Titel der Website"
@@ -377,6 +381,10 @@ msgstr "Attribut"
 #: includes/admin/translate.php
 msgid "script"
 msgstr "Script"
+
+#: includes/admin/translate.php
+msgid "field"
+msgstr "Feld"
 
 #: includes/admin/translate.php
 msgid "The script compares this text or uses it as a key. Check the tool after translating it."

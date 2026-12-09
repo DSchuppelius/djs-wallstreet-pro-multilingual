@@ -72,7 +72,7 @@ function djs_ml_export(string $lang, bool $open_only = false, string $slug = "")
         }
         $raw = djs_ml_translation_raw($post->ID, $lang);
         $strings = [];
-        foreach (DJS_ML_Translator::candidates($post->post_content) as $source => $info) {
+        foreach (djs_ml_post_candidates($post) as $source => $info) {
             $source = (string) $source;
             $tr = (string) ($raw["strings"][$source] ?? "");
             if ($open_only && $tr !== "" && DJS_ML_Translator::placeholders_match($source, $tr)) {
