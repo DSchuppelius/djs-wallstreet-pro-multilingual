@@ -1,0 +1,384 @@
+<?php
+defined('ABSPATH') or die('Hm, Are you ok?');
+
+// Uebersetzt Inhalte anhand eines Woerterbuchs [Quelltext => Uebersetzung], ohne den Aufbau
+// anzufassen: Textknoten und einige Attribute im HTML, Zeichenketten im JavaScript.
+// Dieselbe Zerlegung liefert auch die Liste der uebersetzbaren Texte (candidates), damit
+// Auslesen und Ersetzen nie auseinanderlaufen.
+final class DJS_ML_Translator {
+    const ATTRIBUTES = ["placeholder", "title", "alt", "aria-label", "data-title", "data-label"];
+    const SKIP_TEXT_IN = ["code", "pre", "kbd", "samp", "textarea"];
+    // Aufrufe, deren Zeichenkette nie sichtbarer Text ist.
+    const JS_TECH_CALLS = "getElementById|querySelector|querySelectorAll|addEventListener|removeEventListener|createElement|createElementNS|createEvent|getAttribute|setAttribute|removeAttribute|hasAttribute|closest|matches|getContext|getElementsByClassName|getElementsByTagName|classList\\.(?:add|remove|toggle|contains)|getItem|setItem|removeItem|getPropertyValue|setProperty|dispatchEvent|CustomEvent|Event|require|split|join|padStart|padEnd|RegExp|toFixed|charAt|substr|substring|slice";
+    const JS_TECH_WORDS = ["div", "span", "p", "a", "button", "input", "select", "option", "label", "form", "table", "thead", "tbody", "tfoot", "tr", "th", "td", "pre", "strong", "em", "ul", "ol", "li", "svg", "path", "g", "rect", "line", "circle", "text", "canvas", "figure", "img", "small", "sup", "sub", "br", "hr", "h2", "h3", "h4", "fieldset", "legend", "textarea", "polyline", "polygon", "title", "tspan", "defs", "use", "click", "change", "submit", "keydown", "keyup", "keypress", "focus", "blur", "load", "resize", "scroll", "none", "block", "flex", "grid", "inline", "hidden", "visible", "number", "string", "object", "function", "undefined", "boolean", "checkbox", "radio", "range", "color", "type", "class", "style", "id", "name", "value", "href", "src", "role", "true", "false", "null", "ok", "warn", "error", "info", "start", "end", "middle", "left", "right", "center", "top", "bottom", "auto", "px", "em", "rem", "copy", "data", "for", "tabindex", "disabled", "checked", "selected", "width", "height", "fill", "stroke", "transform", "viewBox", "points", "use strict", "utf-8", "text/csv", "text/plain", "application/json", "download", "polite", "bold", "normal", "italic", "round", "butt", "square", "currentColor", "transparent", "evenodd", "nonzero", "POST", "GET", "json", "row", "col", "list", "bar", "pie", "doughnut", "radar"];
+
+    // ---------- Zerlegung HTML ----------
+
+    private static function tag_end(string $html, int $from, int $n): int {
+        $quote = "";
+        for ($i = $from + 1; $i < $n; $i++) {
+            $ch = $html[$i];
+            if ($quote !== "") {
+                if ($ch === $quote) {
+                    $quote = "";
+                }
+            } elseif ($ch === '"' || $ch === "'") {
+                $quote = $ch;
+            } elseif ($ch === ">") {
+                return $i + 1;
+            }
+        }
+        return $n;
+    }
+
+    // Liste aus ["text", roh] | ["tag", roh, name, schliessend] | ["script"|"style", auf, inhalt, zu] | ["raw", roh]
+    public static function segments(string $html): array {
+        $out = [];
+        $n = strlen($html);
+        $i = 0;
+        while ($i < $n) {
+            $lt = strpos($html, "<", $i);
+            if ($lt === false) {
+                $out[] = ["text", substr($html, $i)];
+                break;
+            }
+            if ($lt > $i) {
+                $out[] = ["text", substr($html, $i, $lt - $i)];
+            }
+            if (substr_compare($html, "<!--", $lt, 4) === 0) {
+                $e = strpos($html, "-->", $lt + 4);
+                $e = $e === false ? $n : $e + 3;
+                $out[] = ["raw", substr($html, $lt, $e - $lt)];
+                $i = $e;
+                continue;
+            }
+            if (!preg_match('~\G<(/?)([a-zA-Z][a-zA-Z0-9-]*)~', $html, $m, 0, $lt)) {
+                $out[] = ["raw", "<"];
+                $i = $lt + 1;
+                continue;
+            }
+            $name = strtolower($m[2]);
+            $e = self::tag_end($html, $lt, $n);
+            $tag = substr($html, $lt, $e - $lt);
+            $i = $e;
+            if ($m[1] === "" && ($name === "script" || $name === "style")) {
+                $c = stripos($html, "</" . $name, $i);
+                if ($c === false) {
+                    $c = $n;
+                }
+                $ce = $c < $n ? self::tag_end($html, $c, $n) : $n;
+                $out[] = [$name, $tag, substr($html, $i, $c - $i), substr($html, $c, $ce - $c)];
+                $i = $ce;
+                continue;
+            }
+            $out[] = ["tag", $tag, $name, $m[1] === "/"];
+        }
+        return $out;
+    }
+
+    private static function is_js(string $open_tag): bool {
+        if (!preg_match('~\stype\s*=\s*["\']?([^"\'\s>]+)~i', $open_tag, $m)) {
+            return true;
+        }
+        return (bool) preg_match('~^(text|application)/(java|ecma)script$|^module$~i', $m[1]);
+    }
+
+    // ---------- Zerlegung JavaScript ----------
+
+    // Liste aus ["code", roh] | ["str", anfuehrungszeichen, inhalt roh]
+    public static function js_tokens(string $js): array {
+        $tokens = [];
+        $n = strlen($js);
+        $i = 0;
+        $code = "";
+        $last = "";
+        while ($i < $n) {
+            $ch = $js[$i];
+            if ($ch === "/" && $i + 1 < $n) {
+                $next = $js[$i + 1];
+                if ($next === "/") {
+                    $e = strpos($js, "\n", $i);
+                    $e = $e === false ? $n : $e;
+                    $code .= substr($js, $i, $e - $i);
+                    $i = $e;
+                    continue;
+                }
+                if ($next === "*") {
+                    $e = strpos($js, "*/", $i + 2);
+                    $e = $e === false ? $n : $e + 2;
+                    $code .= substr($js, $i, $e - $i);
+                    $i = $e;
+                    continue;
+                }
+                $regex_ok = $last === "" || strpos("(,=:[!&|?{};+-*%<>~^", $last) !== false
+                    || preg_match('~\b(return|typeof|case|do|else|in|of|void)\s*$~', substr($code, -12));
+                if ($regex_ok) {
+                    $j = $i + 1;
+                    $in_class = false;
+                    $found = false;
+                    while ($j < $n) {
+                        $c = $js[$j];
+                        if ($c === "\\") {
+                            $j += 2;
+                            continue;
+                        }
+                        if ($c === "\n") {
+                            break;
+                        }
+                        if ($c === "[") {
+                            $in_class = true;
+                        } elseif ($c === "]") {
+                            $in_class = false;
+                        } elseif ($c === "/" && !$in_class) {
+                            $found = true;
+                            break;
+                        }
+                        $j++;
+                    }
+                    if ($found) {
+                        $code .= substr($js, $i, $j + 1 - $i);
+                        $i = $j + 1;
+                        $last = "x";
+                        continue;
+                    }
+                }
+            }
+            if ($ch === '"' || $ch === "'" || $ch === "`") {
+                $j = $i + 1;
+                while ($j < $n && $js[$j] !== $ch) {
+                    if ($js[$j] === "\\") {
+                        $j++;
+                    }
+                    $j++;
+                }
+                if ($code !== "") {
+                    $tokens[] = ["code", $code];
+                    $code = "";
+                }
+                $tokens[] = ["str", $ch, (string) substr($js, $i + 1, max(0, $j - $i - 1))];
+                $i = $j + 1;
+                $last = "x";
+                continue;
+            }
+            $code .= $ch;
+            if (!ctype_space($ch)) {
+                $last = $ch;
+            }
+            $i++;
+        }
+        if ($code !== "") {
+            $tokens[] = ["code", $code];
+        }
+        return $tokens;
+    }
+
+    public static function js_unescape(string $raw): string {
+        if (strpos($raw, "\\") === false) {
+            return $raw;
+        }
+        // Ersatzpaare zuerst, dann einzelne Kuerzel.
+        $raw = preg_replace_callback('~\\\\u([dD][89abAB][0-9a-fA-F]{2})\\\\u([dD][c-fC-F][0-9a-fA-F]{2})~', static function ($m) {
+            $code = 0x10000 + ((hexdec($m[1]) - 0xD800) << 10) + (hexdec($m[2]) - 0xDC00);
+            return mb_chr($code, "UTF-8");
+        }, $raw);
+        return preg_replace_callback('~\\\\(u\{[0-9a-fA-F]+\}|u[0-9a-fA-F]{4}|x[0-9a-fA-F]{2}|.)~su', static function ($m) {
+            $e = $m[1];
+            if ($e[0] === "u" && strlen($e) > 1) {
+                return mb_chr(hexdec(trim(substr($e, 1), "{}")), "UTF-8");
+            }
+            if ($e[0] === "x" && strlen($e) === 3) {
+                return mb_chr(hexdec(substr($e, 1)), "UTF-8");
+            }
+            $map = ["n" => "\n", "t" => "\t", "r" => "\r", "b" => "\x08", "f" => "\f", "v" => "\v", "0" => "\0"];
+            return $map[$e] ?? $e;
+        }, $raw);
+    }
+
+    public static function js_escape(string $text, string $quote): string {
+        return strtr($text, ["\\" => "\\\\", $quote => "\\" . $quote, "\n" => "\\n", "\r" => "\\r", "</" => "<\\/", "\u{2028}" => "\\u2028", "\u{2029}" => "\\u2029"]);
+    }
+
+    private static function has_words(string $text): bool {
+        return (bool) preg_match('~\p{L}{2,}~u', $text);
+    }
+
+    // Ist die Zeichenkette aus dem Script wahrscheinlich sichtbarer Text? Liefert "" (nein),
+    // "text" (ja) oder "check" (wird im Script auch verglichen oder als Schluessel benutzt).
+    private static function js_role(string $text, string $before, string $after): string {
+        $plain = trim($text);
+        if ($plain === "" || !self::has_words($plain)) {
+            return "";
+        }
+        if (in_array($plain, self::JS_TECH_WORDS, true) || in_array(strtolower($plain), ["de-de", "en-us"], true)) {
+            return "";
+        }
+        // Klassen, Selektoren, Kennungen, Farben, Adressen, Masse im CSS
+        // (deutsche Zusammensetzungen wie "E-Mail" oder "Windows-Fernaufrufe" haben Grossbuchstaben und bleiben)
+        if (preg_match('~^[#.]?[a-z0-9]+(?:[-_:.]+[a-z0-9]+)+$~', $plain) && preg_match('~[-_]~', $plain)) {
+            return "";
+        }
+        if (preg_match('~^(?:[#.\[][\w\-\[\]="\' >:.,#()*+]+|https?://\S+|#[0-9a-fA-F]{3,8}|rgba?\(.*\)|[\d.]+(?:px|rem|em|%)|[a-z]+\([^)]*\))$~', $plain)) {
+            return "";
+        }
+        // Klassenlisten: "btn btn-primary btn-sm"
+        if (preg_match('~^[a-z0-9_-]+(?: [a-z0-9_-]+)*$~', $plain) && preg_match('~[a-z0-9]-[a-z0-9]|__~', $plain)) {
+            return "";
+        }
+        if (preg_match('~(?:djs-|__|--)~', $plain) && !preg_match('~\s~', $plain)) {
+            return "";
+        }
+        if (preg_match('~^[a-z]+(?:[A-Z][a-z0-9]*)+$~', $plain)) {
+            return "";
+        }
+        $tail = substr($before, -60);
+        if (preg_match('~(?:' . self::JS_TECH_CALLS . ')\(\s*$~', $tail)) {
+            return "";
+        }
+        // Vergleich, Objektschluessel {"a": ...} oder Zugriff x["a"]
+        if (preg_match('~(?:[=!]==?|\bcase|\b(?:indexOf|lastIndexOf|startsWith|endsWith|includes|replace)\()\s*$~', $tail) || preg_match('~^\s*[=!]==?~', $after)
+            || (preg_match('~[{,]\s*$~', $tail) && preg_match('~^\s*:~', $after))
+            || (preg_match('~[\w)\]]\[\s*$~', $tail) && preg_match('~^\s*\]~', $after))) {
+            return "check";
+        }
+        return "text";
+    }
+
+    // ---------- Auslesen ----------
+
+    // Alle uebersetzbaren Texte: [text => ["where" => [...], "check" => bool, "context" => string]]
+    public static function candidates(string $html): array {
+        $found = [];
+        $add = static function (string $text, string $where, string $context = "", bool $check = false) use (&$found): void {
+            if (!isset($found[$text])) {
+                $found[$text] = ["where" => [], "check" => false, "context" => $context];
+            }
+            if (!in_array($where, $found[$text]["where"], true)) {
+                $found[$text]["where"][] = $where;
+            }
+            $found[$text]["check"] = $found[$text]["check"] || $check;
+        };
+        $skip = 0;
+        foreach (self::segments($html) as $seg) {
+            if ($seg[0] === "text") {
+                $text = trim(html_entity_decode($seg[1], ENT_QUOTES | ENT_HTML5, "UTF-8"));
+                if ($skip === 0 && self::has_words($text)) {
+                    $add($text, "html");
+                }
+            } elseif ($seg[0] === "tag") {
+                if (in_array($seg[2], self::SKIP_TEXT_IN, true)) {
+                    $skip = max(0, $skip + ($seg[3] ? -1 : 1));
+                }
+                foreach (self::attributes($seg[1]) as $attr) {
+                    $text = trim(html_entity_decode($attr[2], ENT_QUOTES | ENT_HTML5, "UTF-8"));
+                    if (self::has_words($text)) {
+                        $add($text, "attr");
+                    }
+                }
+            } elseif ($seg[0] === "script" && self::is_js($seg[1])) {
+                $tokens = self::js_tokens($seg[2]);
+                foreach ($tokens as $k => $tok) {
+                    if ($tok[0] !== "str" || ($tok[1] === "`" && strpos($tok[2], '${') !== false)) {
+                        continue;
+                    }
+                    $before = $k > 0 && $tokens[$k - 1][0] === "code" ? $tokens[$k - 1][1] : "";
+                    $after = isset($tokens[$k + 1]) && $tokens[$k + 1][0] === "code" ? $tokens[$k + 1][1] : "";
+                    $text = self::js_unescape($tok[2]);
+                    $role = self::js_role($text, $before, $after);
+                    if ($role !== "") {
+                        $add($text, "js", substr($before, -40) . "…" . substr($after, 0, 25), $role === "check");
+                    }
+                }
+            }
+        }
+        return $found;
+    }
+
+    private static function attributes(string $tag): array {
+        if (!preg_match_all('~\s(' . implode("|", self::ATTRIBUTES) . ')\s*=\s*(["\'])(.*?)\2~si', $tag, $m, PREG_SET_ORDER)) {
+            return [];
+        }
+        return array_map(static fn($x) => [$x[0], strtolower($x[1]), $x[3], $x[2]], $m);
+    }
+
+    // ---------- Ersetzen ----------
+
+    private static function lookup(array $dict, string $text): ?string {
+        if (isset($dict[$text]) && $dict[$text] !== "") {
+            return (string) $dict[$text];
+        }
+        // Umgebender Leerraum gehoert nicht zum Eintrag ("Jahre" gilt auch fuer " Jahre").
+        $core = trim($text);
+        if ($core !== $text && $core !== "" && isset($dict[$core]) && $dict[$core] !== "") {
+            preg_match('~^(\s*).*?(\s*)$~su', $text, $m);
+            return $m[1] . $dict[$core] . $m[2];
+        }
+        return null;
+    }
+
+    // $code: Sonderersetzungen im Script [Quellcode => Ersatz], angewandt vor dem Woerterbuch. Fuer die
+    // wenigen Stellen, an denen ein Script sichtbaren Text nicht als Zeichenkette fuehrt - regulaere
+    // Ausdruecke ueber Beschriftungen (/^(Steigung|Neigung)/) oder angehaengte Endungen ("Podest"+"e").
+    public static function translate(string $html, array $dict, string $from_tag = "de-DE", string $to_tag = "en-US", array $code = []): string {
+        $out = "";
+        $skip = 0;
+        foreach (self::segments($html) as $seg) {
+            if ($seg[0] === "text") {
+                $core = trim($seg[1]);
+                $hit = $skip === 0 && $core !== "" ? self::lookup($dict, html_entity_decode($core, ENT_QUOTES | ENT_HTML5, "UTF-8")) : null;
+                $out .= $hit === null ? $seg[1] : str_replace($core, esc_html($hit), $seg[1]);
+            } elseif ($seg[0] === "tag") {
+                if (in_array($seg[2], self::SKIP_TEXT_IN, true)) {
+                    $skip = max(0, $skip + ($seg[3] ? -1 : 1));
+                }
+                $tag = $seg[1];
+                foreach (self::attributes($tag) as $attr) {
+                    $hit = self::lookup($dict, html_entity_decode($attr[2], ENT_QUOTES | ENT_HTML5, "UTF-8"));
+                    if ($hit !== null) {
+                        $tag = str_replace($attr[0], " " . $attr[1] . "=" . $attr[3] . esc_attr($hit) . $attr[3], $tag);
+                    }
+                }
+                $out .= $tag;
+            } elseif ($seg[0] === "script") {
+                $out .= $seg[1] . (self::is_js($seg[1]) ? self::translate_js($code ? strtr($seg[2], $code) : $seg[2], $dict, $from_tag, $to_tag) : $seg[2]) . $seg[3];
+            } elseif ($seg[0] === "style") {
+                $out .= $seg[1] . $seg[2] . $seg[3];
+            } else {
+                $out .= $seg[1];
+            }
+        }
+        return $out;
+    }
+
+    public static function translate_js(string $js, array $dict, string $from_tag, string $to_tag): string {
+        $tokens = self::js_tokens($js);
+        $out = "";
+        foreach ($tokens as $k => $tok) {
+            if ($tok[0] === "code") {
+                $out .= $tok[1];
+                continue;
+            }
+            [, $q, $raw] = $tok;
+            if ($q === "`" && strpos($raw, '${') !== false) {
+                $out .= $q . $raw . $q;
+                continue;
+            }
+            $text = self::js_unescape($raw);
+            if ($text === $from_tag) {
+                // Zahlen- und Datumsformat: toLocaleString("de-DE") -> Zielsprache
+                $out .= $q . $to_tag . $q;
+                continue;
+            }
+            // Von Hand gesetztes Dezimalkomma: x.toFixed(2).replace(".", ",") -> Punkt bleibt Punkt
+            if ($text === "," && $from_tag === "de-DE" && $k >= 3 && $tokens[$k - 1][0] === "code" && trim($tokens[$k - 1][1]) === ","
+                && $tokens[$k - 2][0] === "str" && self::js_unescape($tokens[$k - 2][2]) === "."
+                && $tokens[$k - 3][0] === "code" && preg_match('~\.replace\(\s*$~', $tokens[$k - 3][1])
+                && isset($tokens[$k + 1]) && preg_match('~^\s*\)~', $tokens[$k + 1][1])) {
+                $out .= $q . "." . $q;
+                continue;
+            }
+            $hit = self::lookup($dict, $text);
+            $out .= $q . ($hit === null ? $raw : self::js_escape($hit, $q)) . $q;
+        }
+        return $out;
+    }
+}
