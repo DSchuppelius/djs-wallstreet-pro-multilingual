@@ -203,20 +203,32 @@ add_filter("djs_ml_language_home", function ($url, $lang) {
 
 // ---------- Inhalt, Titel, Auszug ----------
 
+// Gespeicherter Text eines Beitrags (vor Bloecken und Kurzcodes) mit seiner Uebersetzung tr in der Sprache lang.
+function djs_ml_translate_content(string $content, array $tr, string $lang): string {
+    if (!$tr["strings"] && !$tr["code"]) {
+        return $content;
+    }
+    $languages = djs_ml_languages();
+    // Erst die Saetze, dann die Angaben der Kurzcodes: Ein Satz steht mit seinen Kurzcodes im Woerterbuch,
+    // wie sie in der Hauptsprache lauten.
+    $content = DJS_ML_Translator::translate($content, $tr["strings"], $languages[djs_ml_default()]["tag"], $languages[$lang]["tag"], $tr["code"]);
+    return djs_ml_translate_shortcodes($content, (array) $tr["strings"]);
+}
+
+// Der gespeicherte Inhalt eines Beitrags in der aufgerufenen Sprache - fuer alles, was ihn selbst liest
+// statt ueber the_content (Beschreibungen fuer Suchmaschinen, soziale Netze und aehnliche Beitraege: descriptions.php).
+function djs_ml_post_content(WP_Post $post): string {
+    $tr = !djs_ml_is_default() && djs_ml_is_translated_type($post->post_type) ? djs_ml_translation($post->ID) : null;
+    return $tr ? djs_ml_translate_content((string) $post->post_content, $tr, djs_ml_current()) : (string) $post->post_content;
+}
+
 // Vor Bloecken und Kurzcodes, auf dem gespeicherten Text.
 add_filter("the_content", function ($content) {
     if (djs_ml_is_default() || !is_string($content) || !djs_ml_is_translated_type(get_post_type())) {
         return $content;
     }
     $tr = djs_ml_translation((int) get_the_ID());
-    if (!$tr || (!$tr["strings"] && !$tr["code"])) {
-        return $content;
-    }
-    $languages = djs_ml_languages();
-    // Erst die Saetze, dann die Angaben der Kurzcodes: Ein Satz steht mit seinen Kurzcodes im Woerterbuch,
-    // wie sie in der Hauptsprache lauten.
-    $content = DJS_ML_Translator::translate($content, $tr["strings"], $languages[djs_ml_default()]["tag"], $languages[djs_ml_current()]["tag"], $tr["code"]);
-    return djs_ml_translate_shortcodes($content, (array) $tr["strings"]);
+    return $tr ? djs_ml_translate_content($content, $tr, djs_ml_current()) : $content;
 }, 5);
 
 // Beitrag zu einer Adresse der Hauptsprache (0: keiner). Eine veraltete Adresse loest sie auf wie
