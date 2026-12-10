@@ -16,7 +16,7 @@ defined('ABSPATH') or die('Hm, Are you ok?');
 // Ausgabe:
 //   "@meta"   Seite, Sprache, Zeitpunkt
 //   "@texts"  Texte aus Einstellungen  { option: { feld: { "source": "", "tr": "" } } }
-//   "@strings" Menues und Widgets      { text: { "where": "", "tr": "" } }
+//   "@strings" Menues, Widgets, Formulare, Autoren { text: { "where": "", "tr": "" } }
 //   "@terms"  Begriffe                 { taxonomie: { kurzadresse: { "source": { "name", "desc" }, "tr": { "name", "desc" } } } }
 //   je Beitrag { schluessel (Tool: kurzadresse, sonst "typ/pfad"): { "id", "source": { title, menu_title, text, keywords }, "tr": { title, slug, ... },
 //                              "strings": { quelltext: { "tr": "", "where": [], "check": bool, "context": "", "manual": bool } } } }
@@ -45,7 +45,7 @@ function djs_ml_export(string $lang, bool $open_only = false, string $slug = "")
         }
     }
 
-    // Menues und Widgets
+    // Menues, Widgets, Formulare, Autoren
     $strings = djs_ml_frame_strings($lang);
     foreach ($slug === "" ? djs_ml_frame_sources() : [] as $group) {
         foreach ($group["texts"] as $text => $where) {

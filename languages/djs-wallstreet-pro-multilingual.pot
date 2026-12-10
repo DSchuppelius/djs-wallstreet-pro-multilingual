@@ -52,6 +52,10 @@ msgstr ""
 msgid "Widgets"
 msgstr ""
 
+#: includes/frame.php
+msgid "Authors"
+msgstr ""
+
 #: includes/tools.php
 msgid "Menu title"
 msgstr ""
