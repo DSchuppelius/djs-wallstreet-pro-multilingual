@@ -1,5 +1,9 @@
 ### Versionhistory
 
+#### Version 0.9.5:
+    1. Fixed: links to a comment (list of the latest comments, links in contents) led to the
+       requested language even if the comment belongs to another one and does not appear there
+
 #### Version 0.9.4:
     1. Fixed: sentences with a link or other markup in widgets stayed in the main language,
        because saving damaged the markers of the translation. Translations already stored are
