@@ -32,6 +32,15 @@ function djs_ml_tool_url(WP_Post $post, string $lang): string {
     return djs_ml_post_url($post, $lang);
 }
 
+// Verweise auf Tools anderer Seiten des Netzwerks fuehren zu deren Sprachfassung (Post-Types ab 1.23.1).
+add_filter("djs_ml_foreign_url", static function ($url, $lang) {
+    if (!is_string($url) || $lang !== djs_ml_current() || !function_exists("djs_tools_language_url")) {
+        return $url;
+    }
+    $new = djs_tools_language_url($url);
+    return $new === $url ? $url : $new . (string) preg_replace('~^[^?#]*~', "", $url);
+}, 10, 2);
+
 // Einstieg einer Sprache, solange nur die Tools uebersetzt sind: die Toolbox - sofern dort
 // mindestens ein Tool in dieser Sprache steht.
 add_filter("djs_ml_language_home", function ($url, $lang) {

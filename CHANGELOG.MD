@@ -1,5 +1,15 @@
 ### Versionhistory
 
+#### Version 0.9.2:
+    1. Links to tools of other sites of the network lead to their version in the requested
+       language if there is one - in contents, menus and widgets, and for tool entries with an
+       external address (needs DJS-Wallstreet-Pro Post-Types 1.23.1)
+    2. Fixed: the address of a tool entry with an external address led to the backend in a
+       further language
+    3. Fixed: the sitemap of a further language listed such entries with their address on the
+       other website
+    4. New filter djs_ml_foreign_url
+
 #### Version 0.9.1:
     1. Fixed: sections of a page (projects, services, testimonials, latest posts ...) showed the
        placeholders of the theme ("Lorem ipsum") in a further language when their content type
