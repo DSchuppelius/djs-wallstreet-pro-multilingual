@@ -1,5 +1,17 @@
 ### Versionhistory
 
+#### Version 0.9.6:
+    1. Fixed: wrong numbers in translated tools. Scripts that go on working with a formatted
+       number expected the German notation: charts that read the displayed values drew wrong
+       curves (198 instead of 19.8), and cutting off trailing zeros could turn 92,420 into
+       92,42. Amounts typed with a decimal point (12.50) were read as 1250 in some tools, and
+       thousands separators set by hand stayed German (3.480 instead of 3,480). These places
+       are now adapted to the decimal point; empty decimals disappear as in the source (500 cm
+       instead of 500.0 cm)
+    2. The look module of the building calculators (Post-Types 1.23.2 or later) receives the
+       source text of each translation, so check marks, tiles, gauge and tabs also appear on
+       translated tools
+
 #### Version 0.9.5:
     1. Fixed: links to a comment (list of the latest comments, links in contents) led to the
        requested language even if the comment belongs to another one and does not appear there
