@@ -30,6 +30,7 @@ defined('ABSPATH') or die('Hm, Are you ok?');
 
 // $open_only: nur Tools mit offenen Texten und darin nur die offenen Eintraege.
 function djs_ml_export(string $lang, bool $open_only = false, string $slug = ""): array {
+    djs_ml_learn_customizer_fields();
     $out = ["@meta" => ["site" => home_url("/"), "from" => djs_ml_default(), "lang" => $lang, "exported" => gmdate("c"), "open_only" => $open_only]];
 
     foreach (djs_ml_option_texts() as $group) {
@@ -118,6 +119,7 @@ function djs_ml_exchange_fields(WP_Post $post): array {
 
 // Liest eine Datei ein. Ergebnis: ["tools" => n, "strings" => n, "areas" => n, "texts" => n, "missing" => [kurzadressen], "broken" => n]
 function djs_ml_import(string $lang, array $data): array {
+    djs_ml_learn_customizer_fields();
     $result = ["tools" => 0, "strings" => 0, "areas" => 0, "texts" => 0, "missing" => [], "broken" => 0];
     $value = static fn($entry): string => trim((string) (is_array($entry) ? ($entry["tr"] ?? "") : $entry));
 

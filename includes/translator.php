@@ -17,6 +17,8 @@ defined('ABSPATH') or die('Hm, Are you ok?');
 final class DJS_ML_Translator {
     const ATTRIBUTES = ["placeholder", "title", "alt", "aria-label", "data-title", "data-label"];
     const SKIP_TEXT_IN = ["code", "pre", "kbd", "samp", "textarea"];
+    // Ein Kurzcode im Text, oeffnend oder schliessend
+    const SHORTCODE = '~(\[/?[a-zA-Z0-9][\w-]*(?:\s[^\[\]<>]*)?/?\])~';
     // Auszeichnung im Fliesstext: Ein Satz mit solchen Elementen bleibt ein Eintrag (siehe units).
     const INLINE = ["a", "abbr", "b", "bdi", "cite", "code", "dfn", "em", "i", "kbd", "mark", "q", "s", "samp", "small", "span", "strong", "sub", "sup", "u", "var"];
     // Aufrufe, deren Zeichenkette nie sichtbarer Text ist.
@@ -443,6 +445,24 @@ final class DJS_ML_Translator {
         return null;
     }
 
+    // Uebersetzten Text maskieren, Kurzcodes darin aber ausfuehrbar lassen: Aus [age begin="1995-02-01"]
+    // wuerde sonst [age begin=&quot;1995-02-01&quot;]. Kurzcodes der Quelle kommen so zurueck, wie sie dort stehen.
+    private static function escape(string $text, string $source): string {
+        if (strpos($text, "[") === false) {
+            return esc_html($text);
+        }
+        $known = [];
+        preg_match_all(self::SHORTCODE, $source, $m);
+        foreach ($m[0] as $raw) {
+            $known[html_entity_decode($raw, ENT_QUOTES | ENT_HTML5, "UTF-8")] = $raw;
+        }
+        $out = "";
+        foreach (preg_split(self::SHORTCODE, $text, -1, PREG_SPLIT_DELIM_CAPTURE) ?: [$text] as $k => $part) {
+            $out .= $k % 2 === 0 ? esc_html($part) : ($known[$part] ?? htmlspecialchars($part, ENT_NOQUOTES, "UTF-8", false));
+        }
+        return $out;
+    }
+
     // $code: Sonderersetzungen im Script [Quellcode => Ersatz], angewandt vor dem Woerterbuch. Fuer die
     // wenigen Stellen, an denen ein Script sichtbaren Text nicht als Zeichenkette fuehrt - regulaere
     // Ausdruecke ueber Beschriftungen (/^(Steigung|Neigung)/) oder angehaengte Endungen ("Podest"+"e").
@@ -471,9 +491,10 @@ final class DJS_ML_Translator {
                 continue;
             }
             $text = "";
+            $source = implode("", array_column($unit[5], 1));
             foreach (preg_split('~(</?\d+>)~', $hit, -1, PREG_SPLIT_DELIM_CAPTURE) as $k => $part) {
                 if ($k % 2 === 0) {
-                    $text .= esc_html($part);
+                    $text .= self::escape($part, $source);
                 } else {
                     $pair = $unit[4][(int) trim($part, "</>")];
                     $text .= $part[1] === "/" ? $pair[1] : $tag($pair[0]);
@@ -485,7 +506,7 @@ final class DJS_ML_Translator {
             if ($seg[0] === "text") {
                 $core = trim($seg[1]);
                 $hit = $skip === 0 && $core !== "" ? self::lookup($dict, html_entity_decode($core, ENT_QUOTES | ENT_HTML5, "UTF-8")) : null;
-                $out .= $hit === null ? $seg[1] : str_replace($core, esc_html($hit), $seg[1]);
+                $out .= $hit === null ? $seg[1] : str_replace($core, self::escape($hit, $core), $seg[1]);
             } elseif ($seg[0] === "tag") {
                 if (in_array($seg[2], self::SKIP_TEXT_IN, true)) {
                     $skip = max(0, $skip + ($seg[3] ? -1 : 1));

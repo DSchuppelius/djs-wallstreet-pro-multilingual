@@ -90,9 +90,23 @@ add_filter("request", function (array $vars): array {
     }
     $lang = djs_ml_current();
     $path = isset($GLOBALS["wp"]->request) ? trim((string) $GLOBALS["wp"]->request, "/") : "";
-    if (strpos($path, "/") !== false && djs_ml_is_translated_type("page") && !get_page_by_path($path) && ($post = djs_ml_page_by_path($path, $lang))) {
-        // Unterseiten mit uebersetzten Pfadteilen kennt WordPress nicht und haelt sie fuer etwas anderes.
-        return ["pagename" => get_page_uri($post)];
+    // Seiten mit uebersetzten Pfadteilen kennt WordPress nicht und haelt sie fuer etwas anderes: Unterseiten
+    // fuer Beitraege, oberste Seiten fuer eine Kategorie (Permalinks mit %category%) oder einen Autor.
+    if ($path !== "" && djs_ml_is_translated_type("page") && (strpos($path, "/") !== false || array_intersect_key($vars, ["category_name" => 1, "author_name" => 1, "error" => 1]))) {
+        $paths = ["" => $path];
+        // Blaettern: /seite/page/2/ (Liste in einer Seite), /seite/comment-page-2/, /seite/2/ (geteilter Inhalt)
+        $bases = ["paged" => $GLOBALS["wp_rewrite"]->pagination_base . "/", "cpage" => $GLOBALS["wp_rewrite"]->comments_pagination_base . "-", "page" => ""];
+        foreach ($bases as $key => $base) {
+            if (preg_match('~^(.+)/' . preg_quote($base, "~") . '(\d+)$~', $path, $m)) {
+                $paths[$key] = $m[1];
+                break;
+            }
+        }
+        foreach ($paths as $key => $page_path) {
+            if (!get_page_by_path($page_path) && ($post = djs_ml_page_by_path($page_path, $lang))) {
+                return ["pagename" => get_page_uri($post)] + ($key !== "" ? [$key => $m[2]] : []);
+            }
+        }
     }
     if (!empty($vars["pagename"]) && is_string($vars["pagename"]) && djs_ml_is_translated_type("page")) {
         // Seiten: Jeder Teil des Pfads kann uebersetzt sein.
@@ -119,6 +133,20 @@ add_filter("request", function (array $vars): array {
     return $vars;
 }, 5);
 
+// Die aufgerufene Seite eines Beitrags an seine Adresse haengen: geteilter Inhalt (/2/) in jeder Sprache,
+// Listen in einer Seite (/page/2/) und Kommentare nur in der aufgerufenen - sie sind je Sprache verschieden lang.
+function djs_ml_paged_url(string $url, string $lang): string {
+    $suffix = (int) get_query_var("page") > 1 ? (string) (int) get_query_var("page") : "";
+    if ($suffix === "" && $lang === djs_ml_current()) {
+        if ((int) get_query_var("paged") > 1) {
+            $suffix = $GLOBALS["wp_rewrite"]->pagination_base . "/" . (int) get_query_var("paged");
+        } elseif (preg_match('~/(' . preg_quote($GLOBALS["wp_rewrite"]->comments_pagination_base, "~") . '-\d+)/?$~', (string) strtok(djs_ml_state()["request"], "?"), $m)) {
+            $suffix = $m[1];
+        }
+    }
+    return $suffix === "" || strpos($url, "?") !== false ? $url : user_trailingslashit(trailingslashit($url) . $suffix);
+}
+
 // Sprachfassungen der aktuellen Ansicht
 add_filter("djs_ml_alternates", function (array $alternates, string $request_url): array {
     $codes = array_keys(djs_ml_languages());
@@ -134,7 +162,7 @@ add_filter("djs_ml_alternates", function (array $alternates, string $request_url
         if ($post instanceof WP_Post && djs_ml_is_translated_type($post->post_type)) {
             foreach ($codes as $code) {
                 if ($code === djs_ml_default() || djs_ml_translation($post->ID, $code)) {
-                    $alternates[$code] = is_front_page() ? djs_ml_base($code) . "/" : djs_ml_post_url($post, $code);
+                    $alternates[$code] = djs_ml_paged_url(is_front_page() ? djs_ml_base($code) . "/" : djs_ml_post_url($post, $code), $code);
                 }
             }
         }
@@ -176,8 +204,10 @@ add_filter("the_content", function ($content) {
         return $content;
     }
     $languages = djs_ml_languages();
-    $content = djs_ml_translate_shortcodes($content, (array) $tr["strings"]);
-    return DJS_ML_Translator::translate($content, $tr["strings"], $languages[djs_ml_default()]["tag"], $languages[djs_ml_current()]["tag"], $tr["code"]);
+    // Erst die Saetze, dann die Angaben der Kurzcodes: Ein Satz steht mit seinen Kurzcodes im Woerterbuch,
+    // wie sie in der Hauptsprache lauten.
+    $content = DJS_ML_Translator::translate($content, $tr["strings"], $languages[djs_ml_default()]["tag"], $languages[djs_ml_current()]["tag"], $tr["code"]);
+    return djs_ml_translate_shortcodes($content, (array) $tr["strings"]);
 }, 5);
 
 // Eine Adresse dieser Seite in der Sprache: Beitraege mit Fassung unter ihrer uebersetzten
