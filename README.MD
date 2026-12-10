@@ -2,10 +2,10 @@
 
 Multilingual support for sites running the DJS-Wallstreet-Pro theme and its plugins.
 
-**Status: early version (0.9.0).** Tested on a local single site and a local multisite network, not yet used in production.
+**Status: early version (0.9.1).** Tested on a local single site and a local multisite network, not yet used in production.
 
 -   **Contributors:** DSchuppelius
--   **Version:** 0.9.0
+-   **Version:** 0.9.1
 -   **Requires Plugins:** djs-wallstreet-pro-core; for the tools DJS-Wallstreet-Pro Post-Types 1.23.0 or newer
 -   **License:** GNU General Public License v3 or later
 -   **License URI:** http://www.gnu.org/licenses/gpl.html
@@ -16,7 +16,7 @@ The content of a site stays in its main language (the site language, e.g. German
 
 -   **Language in the address**, per site either as a directory (`example.org/en/...`) or as a subdomain (`en.example.org/...`). Works in a multisite network; each site has its own settings.
 -   **One post per tool, one dictionary per language.** A tool (post type of DJS-Wallstreet-Pro Post-Types) keeps its single post. The translated page is rendered from that post and a dictionary `source text => translation`, applied to the text of the HTML and to the string literals of inline scripts. The calculation code exists once, so a fix reaches every language.
--   **Posts, pages and other content types** work the same way: one post, a dictionary per language. Which types a site translates is a setting; for each type a translation can be held back until it is complete (title and every text). Lists, archives, search, feeds and the navigation between posts of a further language show only what is online in it. Links in the content lead to the version of the reader's language.
+-   **Posts, pages and other content types** work the same way: one post, a dictionary per language. Which types a site translates is a setting; for each type a translation can be held back until it is complete (title and every text). Lists, archives, search, feeds and the navigation between posts of a further language show only what is online in it. Sections of a page (projects, services, testimonials, latest posts on the front page) do the same, but show the entries of the main language as long as nothing of that type is translated. Links in the content lead to the version of the reader's language.
 -   **Categories, tags and other terms** of the translated types get a translated name and description.
 -   **Comments per language:** a comment belongs to the language version it was written under and appears only there.
 -   **The frame of the site:** site title and tagline, the texts of theme and plugins set in the Customizer (headings of the front page, cookie notice, footer ...), labels of menu items and the titles and texts of widgets. Menu items that point to a post or a category follow its translation by themselves; logo and search lead to the start page of the language.

@@ -273,6 +273,22 @@ add_filter("get_term", function ($term) {
 // Archive, Suche, Feeds und Listen in Widgets zeigen in einer weiteren Sprache nur Beitraege, die
 // es dort gibt. Einzelne Beitraege regelt die Umleitung (routing.php), Typen ohne Uebersetzung
 // bleiben, wie sie sind. "djs_ml_all" nimmt eine Abfrage aus.
+// Gibt es von einem dieser Typen ueberhaupt etwas in der Sprache?
+function djs_ml_has_translated_posts(array $types, string $lang): bool {
+    global $wpdb;
+    static $known = [];
+    sort($types);
+    $key = get_current_blog_id() . "|" . $lang . "|" . implode(",", $types);
+    if (!isset($known[$key])) {
+        $known[$key] = $types && (bool) $wpdb->get_var($wpdb->prepare(
+            "SELECT 1 FROM {$wpdb->posts} p INNER JOIN {$wpdb->postmeta} m ON m.post_id = p.ID AND m.meta_key = %s AND m.meta_value = '1'
+             WHERE p.post_status = 'publish' AND p.post_type IN (" . implode(",", array_fill(0, count($types), "%s")) . ") LIMIT 1",
+            array_merge(["_djs_ml_on_" . $lang], $types)
+        ));
+    }
+    return $known[$key];
+}
+
 add_action("pre_get_posts", function (WP_Query $query): void {
     if (djs_ml_is_default() || (is_admin() && !wp_doing_ajax()) || $query->get("djs_ml_all") || $query->is_singular()
         || $query->get("p") || $query->get("page_id") || $query->get("name") || $query->get("pagename") || $query->get("post__in")) {
@@ -291,6 +307,12 @@ add_action("pre_get_posts", function (WP_Query $query): void {
             $types = $term instanceof WP_Term ? (array) (get_taxonomy($term->taxonomy)->object_type ?? []) : [];
         }
         if (!$types || array_diff($types, $translated)) {
+            return;
+        }
+        // Bereiche einer Seite (Projekte, Leistungen, Referenzen, neueste Beitraege ...): Ist von dem
+        // Typ noch nichts uebersetzt, zeigen sie die Eintraege der Hauptsprache. Leer hielte das Theme
+        // sie fuer nicht eingerichtet und setzte seine Platzhalter ein ("Lorem ipsum").
+        if (!$query->is_main_query() && !$query->is_search() && !$query->is_feed() && !djs_ml_has_translated_posts($types, djs_ml_current())) {
             return;
         }
     }

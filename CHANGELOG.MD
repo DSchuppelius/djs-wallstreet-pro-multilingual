@@ -1,5 +1,12 @@
 ### Versionhistory
 
+#### Version 0.9.1:
+    1. Fixed: sections of a page (projects, services, testimonials, latest posts ...) showed the
+       placeholders of the theme ("Lorem ipsum") in a further language when their content type
+       was chosen for translation but nothing of it was translated yet. They now show the
+       entries of the main language until the first one is translated. Archives, search, feeds
+       and sitemaps still list only what is online in the language
+
 #### Version 0.9.0:
     1. Fixed: the text fields of the Customizer that lie in the theme options (headings of the
        front page, meta description of the front page, notice on third-party scripts, contact
