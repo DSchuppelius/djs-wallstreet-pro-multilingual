@@ -112,7 +112,23 @@ add_action("init", "djs_ml_register_customizer_texts", 20);
 
 function djs_ml_frame_strings(string $lang): array {
     $strings = get_option("djs_ml_strings_" . $lang, []);
-    return is_array($strings) ? $strings : [];
+    $strings = djs_ml_unpack(is_array($strings) ? $strings : []);
+    foreach ($strings as $source => $text) {
+        // Bis 0.9.3 gespeicherte Saetze mit Auszeichnung: Der HTML-Filter hatte ihre Platzhalter maskiert.
+        if (is_string($text) && strpos($text, "&lt;") !== false && preg_match('~<\d+>~', (string) $source)) {
+            $strings[$source] = (string) preg_replace('~&lt;(/?\d+)&gt;~', '<$1>', $text);
+        }
+    }
+    return $strings;
+}
+
+// Erlaubtes HTML wie in einem Beitrag; die Platzhalter eines Satzes (<1>...</1>) bleiben stehen.
+function djs_ml_kses(string $text): string {
+    $parts = preg_split('~(</?\d+>)~', $text, -1, PREG_SPLIT_DELIM_CAPTURE) ?: [$text];
+    foreach ($parts as $i => $part) {
+        $parts[$i] = $i % 2 ? $part : wp_kses_post($part);
+    }
+    return implode("", $parts);
 }
 
 function djs_ml_save_frame_strings(string $lang, array $strings): void {
@@ -121,10 +137,10 @@ function djs_ml_save_frame_strings(string $lang, array $strings): void {
         $source = (string) $source;
         $text = trim((string) $text);
         if ($source !== "" && $text !== "" && DJS_ML_Translator::placeholders_match($source, $text)) {
-            $clean[$source] = wp_kses_post($text);
+            $clean[$source] = djs_ml_kses($text);
         }
     }
-    update_option("djs_ml_strings_" . $lang, $clean);
+    update_option("djs_ml_strings_" . $lang, djs_ml_pack($clean));
 }
 
 // Ein einzelner Text (Menuepunkt, Titel eines Widgets) in der aufgerufenen Sprache.
@@ -182,13 +198,8 @@ function djs_ml_frame_sources(): array {
             if (!is_array($instance)) {
                 continue;
             }
-            $add("widgets", __("Widgets", DJS_ML_PLUGIN), $instance["title"] ?? "", $where);
-            foreach ((array) apply_filters("djs_ml_widget_html_fields", ["text", "content"], $m[1]) as $field) {
-                if (isset($instance[$field]) && is_string($instance[$field])) {
-                    foreach (array_keys(DJS_ML_Translator::candidates($instance[$field])) as $text) {
-                        $add("widgets", __("Widgets", DJS_ML_PLUGIN), (string) $text, $where);
-                    }
-                }
+            foreach (djs_ml_widget_texts($instance, $m[1]) as $text) {
+                $add("widgets", __("Widgets", DJS_ML_PLUGIN), $text, $where);
             }
         }
     }

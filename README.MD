@@ -2,10 +2,10 @@
 
 Multilingual support for sites running the DJS-Wallstreet-Pro theme and its plugins.
 
-**Status: early version (0.9.3).** Tested on a local single site and a local multisite network, not yet used in production.
+**Status: early version (0.9.4).** Tested on a local single site and a local multisite network, not yet used in production.
 
 -   **Contributors:** DSchuppelius
--   **Version:** 0.9.3
+-   **Version:** 0.9.4
 -   **Requires Plugins:** djs-wallstreet-pro-core; for the tools DJS-Wallstreet-Pro Post-Types 1.23.0 or newer
 -   **License:** GNU General Public License v3 or later
 -   **License URI:** http://www.gnu.org/licenses/gpl.html
@@ -75,7 +75,7 @@ Texts from settings are stored per language in the option `djs_ml_texts_<languag
 -   **Texts from settings:** the toolbox, site title and tagline, and every text field of the Customizer that holds text. The plugin asks the Customizer for its text fields whenever this page, the export or the import needs them. An empty field keeps the text of the main language.
 -   **Menus:** items with a label of their own. Items without one show the translated title of their target; custom links to this site lead to the language version.
 -   **Forms:** the texts and messages of every Contact Form 7 form.
--   **Widgets:** titles and the texts of text, HTML and block widgets. Menus and widgets share one dictionary per language - a text translated once is translated everywhere.
+-   **Widgets:** titles, text fields and the texts of text, HTML and block widgets, including the labels of blocks (search) and texts inside shortcodes. Menus and widgets share one dictionary per language - a text translated once is translated everywhere.
 
 ## Sitemaps
 
@@ -118,6 +118,8 @@ On import, entries edited by hand are kept, entries the file does not name stay 
 | query var `djs_ml_all`            | a query that shall also find posts without a version in the requested language                 |
 | `djs_ml_frame_text($text)`        | a single text in the requested language, from the dictionary of menus and widgets               |
 | filter `djs_ml_frame_sources`     | add texts to that dictionary (groups with `title` and `texts`)                                   |
+| filter `djs_ml_block_attributes`  | names of block attributes that hold visible text (blocks in widgets)                            |
+| filter `djs_ml_widget_html_fields` | fields of a classic widget that hold HTML                                                      |
 | filter `djs_ml_home_available`    | whether the start page exists in a language                                                     |
 | filter `djs_ml_shortcode_attributes` | names of shortcode attributes that hold visible text                                         |
 | filter `djs_ml_meta_keys`         | the text fields (post meta) of a content type; without it every public field that holds text    |

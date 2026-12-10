@@ -71,7 +71,7 @@ function djs_ml_option_texts(?array $add = null): array {
 
 function djs_ml_option_translations(string $lang, ?string $option = null): array {
     $all = get_option("djs_ml_texts_" . $lang, []);
-    $all = is_array($all) ? $all : [];
+    $all = djs_ml_unpack(is_array($all) ? $all : []);
     return $option === null ? $all : (array) ($all[$option] ?? []);
 }
 
@@ -104,6 +104,6 @@ function djs_ml_save_option_translations(string $lang, array $texts): void {
             }
         }
     }
-    update_option("djs_ml_texts_" . $lang, $clean);
+    update_option("djs_ml_texts_" . $lang, djs_ml_pack($clean));
     do_action("djs_ml_option_texts_saved", $lang, $clean);
 }

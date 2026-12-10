@@ -22,10 +22,39 @@ function djs_ml_translation_defaults(): array {
     return ["title" => "", "slug" => "", "menu_title" => "", "text" => "", "keywords" => "", "strings" => [], "manual" => [], "code" => []];
 }
 
+// Emojis und andere Zeichen jenseits der Grundebene als &#x1f609; ablegen: Aeltere Tabellen (utf8mb3)
+// nehmen sie nicht auf, und WordPress verwirft dann ohne Meldung den ganzen Wert - also alle Texte.
+function djs_ml_pack($value) {
+    return djs_ml_map_strings($value, static fn(string $text): string => !preg_match('~[\xF0-\xF4]~', $text) ? $text
+        : preg_replace_callback('~[\x{10000}-\x{10FFFF}]~u', static fn(array $m): string => sprintf("&#x%x;", mb_ord($m[0], "UTF-8")), $text) ?? $text);
+}
+
+function djs_ml_unpack($value) {
+    return djs_ml_map_strings($value, static fn(string $text): string => strpos($text, "&#x") === false ? $text
+        : preg_replace_callback('~&#x([1-9a-f][0-9a-f]{4}|10[0-9a-f]{4});~', static fn(array $m): string => (string) mb_chr(hexdec($m[1]), "UTF-8"), $text) ?? $text);
+}
+
+// Eine Funktion auf alle Zeichenketten eines Werts anwenden, Schluessel eingeschlossen.
+function djs_ml_map_strings($value, callable $callback) {
+    if (!is_array($value)) {
+        return is_string($value) ? $callback($value) : $value;
+    }
+    $out = [];
+    foreach ($value as $key => $item) {
+        $out[is_string($key) ? $callback($key) : $key] = djs_ml_map_strings($item, $callback);
+    }
+    return $out;
+}
+
 // Gespeicherte Angaben, auch unfertige (fuer die Pflege im Backend).
 function djs_ml_translation_raw(int $post_id, string $lang): array {
     $data = get_post_meta($post_id, DJS_ML_META_PREFIX . $lang, true);
-    return (is_array($data) ? $data : []) + djs_ml_translation_defaults();
+    $data = is_array($data) ? $data : [];
+    if (!empty($data["packed"])) {
+        $data = djs_ml_unpack($data);
+    }
+    unset($data["packed"]);
+    return $data + djs_ml_translation_defaults();
 }
 
 // Stand einer Uebersetzung: [uebersetzte Texte, Texte gesamt, hat sie einen Titel?]
@@ -101,7 +130,8 @@ function djs_ml_save_translation(int $post_id, string $lang, array $data): void 
     // "@title" usw. merken von Hand gesetzte Angaben, alles andere gehoert zu einem Eintrag des Woerterbuchs.
     $data["manual"] = array_filter((array) $data["manual"], static fn($on, $key) => $on && (isset($data["strings"][$key]) || str_starts_with((string) $key, "@")), ARRAY_FILTER_USE_BOTH);
 
-    update_post_meta($post_id, DJS_ML_META_PREFIX . $lang, wp_slash($data));
+    $packed = djs_ml_pack($data);
+    update_post_meta($post_id, DJS_ML_META_PREFIX . $lang, wp_slash($packed === $data ? $data : $packed + ["packed" => true]));
     update_post_meta($post_id, "_djs_ml_slug_" . $lang, $data["slug"]);
     // Kennzeichen "gilt" einzeln, damit Abfragen danach filtern koennen (Listen, Sitemap).
     djs_ml_refresh_state($post_id, $lang);
@@ -138,7 +168,7 @@ function djs_ml_term_translation(int $term_id, ?string $lang = null): ?array {
     if ($lang === djs_ml_default()) {
         return null;
     }
-    $data = get_term_meta($term_id, DJS_ML_META_PREFIX . $lang, true);
+    $data = djs_ml_unpack(get_term_meta($term_id, DJS_ML_META_PREFIX . $lang, true));
     return is_array($data) && !empty($data["name"]) ? ["name" => (string) $data["name"], "desc" => (string) ($data["desc"] ?? "")] : null;
 }
 
@@ -147,7 +177,7 @@ function djs_ml_save_term_translation(int $term_id, string $lang, array $data): 
     if ($data["name"] === "") {
         delete_term_meta($term_id, DJS_ML_META_PREFIX . $lang);
     } else {
-        update_term_meta($term_id, DJS_ML_META_PREFIX . $lang, wp_slash($data));
+        update_term_meta($term_id, DJS_ML_META_PREFIX . $lang, wp_slash(djs_ml_pack($data)));
     }
     do_action("djs_ml_term_translation_saved", $term_id, $lang, $data);
 }
