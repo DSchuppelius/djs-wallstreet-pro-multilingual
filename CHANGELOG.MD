@@ -1,5 +1,17 @@
 ### Versionhistory
 
+#### Version 0.9.3:
+    1. Fixed: shortcodes inside a translated sentence lost their quotation marks; a shortcode
+       that relies on its attributes ([age begin="..."]) could stop the whole page with an error
+    2. Fixed: a sentence that shares its text block with a shortcode title stayed untranslated
+       as soon as that title was translated
+    3. Fixed: top-level pages with a translated address were not found when the permalinks
+       start with the category
+    4. Fixed: in a further language, the second and all following pages of a page (list of
+       posts, split content, comments) led back to the first one
+    5. Site title, tagline and the texts of the Customizer appear for translation and in the
+       export without opening the Customizer first
+
 #### Version 0.9.2:
     1. Links to tools of other sites of the network lead to their version in the requested
        language if there is one - in contents, menus and widgets, and for tool entries with an

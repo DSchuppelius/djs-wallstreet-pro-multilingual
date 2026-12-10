@@ -12,7 +12,7 @@ defined('ABSPATH') or die('Hm, Are you ok?');
 // Der Rahmen der Seite: Texte aus dem Customizer (Titel der Website, Texte von Theme und Plugins),
 // Menues, Widgets und die Adresse der Startseite.
 // - Customizer-Texte liegen in Optionen und laufen ueber die Texte aus Einstellungen (options.php).
-//   Welche Felder Text sind, weiss nur der Customizer: Das Plugin merkt sie sich, wenn er geoeffnet wird.
+//   Welche Felder Text sind, weiss nur der Customizer: Das Plugin fragt ihn, wenn es die Texte braucht.
 // - Menues und Widgets fuehren ein gemeinsames Woerterbuch je Sprache:
 //   Option djs_ml_strings_<sprache> = [text der hauptsprache => uebersetzung]
 
@@ -20,7 +20,7 @@ const DJS_ML_CUSTOMIZER_FIELDS = "djs_ml_customizer_fields";
 
 // ---------- Customizer ----------
 
-// Beim Oeffnen des Customizers: alle Textfelder festhalten, die in einer Option oder den
+// Meldet der Customizer seine Felder an: alle Textfelder festhalten, die in einer Option oder den
 // Theme-Einstellungen liegen. [option => [feld => [beschriftung, "text" | "textarea"]]], Feld "_" = die Option selbst.
 add_action("customize_register", function ($manager): void {
     if (!$manager instanceof WP_Customize_Manager || !current_user_can("customize")) {
@@ -48,6 +48,29 @@ add_action("customize_register", function ($manager): void {
     }
 }, PHP_INT_MAX);
 
+// Den Customizer seine Felder anmelden lassen, ohne dass ihn jemand oeffnet - vor dem Bearbeiten, dem
+// Export und dem Import der Texte. So sind Felder neuer Versionen von Theme und Plugins immer dabei.
+function djs_ml_learn_customizer_fields(): void {
+    global $wp_customize;
+    // Nur im Backend und mit den Klassen des Customizers von Anfang an (admin/translate.php): Themes melden
+    // ihre Felder sonst nicht oder nur zum Teil an.
+    if (!is_admin() || !class_exists("WP_Customize_Control", false) || $wp_customize instanceof WP_Customize_Manager || did_action("customize_register") || !current_user_can("customize")) {
+        return;
+    }
+    require_once ABSPATH . WPINC . "/class-wp-customize-manager.php";
+    ob_start();
+    try {
+        $wp_customize = new WP_Customize_Manager();
+        do_action("customize_register", $wp_customize);
+    } catch (Throwable $e) {
+        // Vertraegt ein Theme oder Plugin das nicht, gelten die zuletzt bekannten Felder.
+    } finally {
+        $wp_customize = null;
+        ob_end_clean();
+    }
+    djs_ml_register_customizer_texts();
+}
+
 function djs_ml_customizer_fields(): array {
     $fields = get_option(DJS_ML_CUSTOMIZER_FIELDS, []);
     return is_array($fields) ? $fields : [];
@@ -62,7 +85,7 @@ function djs_ml_is_prose(string $value): bool {
 
 // Die Customizer-Felder als Texte aus Einstellungen anmelden - nur die, in denen etwas steht:
 // Leere Felder zeigen den Standardtext, und der folgt der Sprache von selbst.
-add_action("init", function (): void {
+function djs_ml_register_customizer_texts(): void {
     $registered = djs_ml_option_texts();
     foreach (djs_ml_customizer_fields() as $option => $fields) {
         if (!is_string($option) || !is_array($fields)) {
@@ -82,7 +105,8 @@ add_action("init", function (): void {
             return array_filter($fields, static fn($key) => djs_ml_is_prose(djs_ml_option_source($option, (string) $key)), ARRAY_FILTER_USE_KEY);
         });
     }
-}, 20);
+}
+add_action("init", "djs_ml_register_customizer_texts", 20);
 
 // ---------- Woerterbuch fuer Menues und Widgets ----------
 

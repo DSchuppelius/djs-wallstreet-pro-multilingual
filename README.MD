@@ -2,10 +2,10 @@
 
 Multilingual support for sites running the DJS-Wallstreet-Pro theme and its plugins.
 
-**Status: early version (0.9.2).** Tested on a local single site and a local multisite network, not yet used in production.
+**Status: early version (0.9.3).** Tested on a local single site and a local multisite network, not yet used in production.
 
 -   **Contributors:** DSchuppelius
--   **Version:** 0.9.2
+-   **Version:** 0.9.3
 -   **Requires Plugins:** djs-wallstreet-pro-core; for the tools DJS-Wallstreet-Pro Post-Types 1.23.0 or newer
 -   **License:** GNU General Public License v3 or later
 -   **License URI:** http://www.gnu.org/licenses/gpl.html
@@ -72,7 +72,7 @@ Texts from settings are stored per language in the option `djs_ml_texts_<languag
 
 *Translations > Settings, menus and widgets* (administrators) holds everything around the content:
 
--   **Texts from settings:** the toolbox, site title and tagline, and every text field of the Customizer that holds text. The plugin notes the text fields each time the Customizer is opened. An empty field keeps the text of the main language.
+-   **Texts from settings:** the toolbox, site title and tagline, and every text field of the Customizer that holds text. The plugin asks the Customizer for its text fields whenever this page, the export or the import needs them. An empty field keeps the text of the main language.
 -   **Menus:** items with a label of their own. Items without one show the translated title of their target; custom links to this site lead to the language version.
 -   **Forms:** the texts and messages of every Contact Form 7 form.
 -   **Widgets:** titles and the texts of text, HTML and block widgets. Menus and widgets share one dictionary per language - a text translated once is translated everywhere.
@@ -127,7 +127,7 @@ On import, entries edited by hand are kept, entries the file does not name stay 
 ## Known gaps
 
 -   No built-in machine translation; translations are typed in or exchanged as a JSON file.
--   Texts of the Customizer appear for translation only after the Customizer has been opened once (the plugin learns its text fields there), and only fields of type text or textarea that store into an option or the theme settings.
+-   Of the Customizer, only fields of type text or textarea that store into an option or the theme settings can be translated. If a theme or plugin does not register its fields outside the Customizer, they appear after the Customizer has been opened once.
 -   The search of a further language looks into the stored translations; it also finds a post by its source text.
 -   Sentences a script builds from several strings are still translated string by string.
 -   The sitemap of WordPress itself for the main language does not name the other languages; search engines find them through the `hreflang` links of the pages and the sitemap of each language.

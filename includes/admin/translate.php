@@ -16,6 +16,15 @@ defined('ABSPATH') or die('Hm, Are you ok?');
 
 const DJS_ML_TRANSLATE_PAGE = "djs-ml-translate";
 
+// Wo das Plugin den Customizer nach seinen Textfeldern fragt (djs_ml_learn_customizer_fields), muessen
+// dessen Klassen vor dem Theme da sein: Themes legen ihre eigenen Bedienelemente sonst nicht an.
+if (in_array($_REQUEST["action"] ?? "", ["djs_ml_export", "djs_ml_import"], true) || (($_GET["page"] ?? "") === DJS_ML_TRANSLATE_PAGE && ($_GET["view"] ?? "") === "texts")) {
+    foreach (["setting", "panel", "section", "control"] as $djs_ml_class) {
+        require_once ABSPATH . WPINC . "/class-wp-customize-" . $djs_ml_class . ".php";
+    }
+    unset($djs_ml_class);
+}
+
 // Inhaltstyp der Seite aus der Anfrage; ohne gueltige Angabe der erste uebersetzte Typ.
 function djs_ml_translate_type(): string {
     $types = djs_ml_post_types();
@@ -487,6 +496,7 @@ add_action("admin_post_djs_ml_import", function (): void {
 // ---------- Texte aus Einstellungen ----------
 
 function djs_ml_translate_page_texts(string $lang): void {
+    djs_ml_learn_customizer_fields();
     $languages = djs_ml_languages();
     echo '<h1>' . esc_html__("Settings, menus and widgets", DJS_ML_PLUGIN) . '</h1>';
     djs_ml_translate_nav($lang);
