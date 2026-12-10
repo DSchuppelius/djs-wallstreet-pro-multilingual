@@ -1,5 +1,11 @@
 ### Versionhistory
 
+#### Version 0.9.7:
+    1. Fixed: the biographical info of the authors (user profile) stayed in the main language in
+       the author box below posts and on the author page, and the export did not contain it. It
+       is now listed under Translations > Settings, menus and widgets and in the export, as
+       "Authors"
+
 #### Version 0.9.6:
     1. Fixed: wrong numbers in translated tools. Scripts that go on working with a formatted
        number expected the German notation: charts that read the displayed values drew wrong

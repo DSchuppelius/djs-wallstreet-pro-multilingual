@@ -10,10 +10,10 @@
 defined('ABSPATH') or die('Hm, Are you ok?');
 
 // Der Rahmen der Seite: Texte aus dem Customizer (Titel der Website, Texte von Theme und Plugins),
-// Menues, Widgets und die Adresse der Startseite.
+// Menues, Widgets, Autorentexte und die Adresse der Startseite.
 // - Customizer-Texte liegen in Optionen und laufen ueber die Texte aus Einstellungen (options.php).
 //   Welche Felder Text sind, weiss nur der Customizer: Das Plugin fragt ihn, wenn es die Texte braucht.
-// - Menues und Widgets fuehren ein gemeinsames Woerterbuch je Sprache:
+// - Menues, Widgets und Autorentexte fuehren ein gemeinsames Woerterbuch je Sprache:
 //   Option djs_ml_strings_<sprache> = [text der hauptsprache => uebersetzung]
 
 const DJS_ML_CUSTOMIZER_FIELDS = "djs_ml_customizer_fields";
@@ -166,7 +166,7 @@ function djs_ml_frame_html($html) {
     return djs_ml_localize_links($html, $lang);
 }
 
-// Alle Texte der Menues und Widgets: [gruppe => ["title" => ..., "texts" => [text => wo]]]
+// Alle Texte des Woerterbuchs (Menues, Widgets, Autoren; weitere ueber den Filter): [gruppe => ["title" => ..., "texts" => [text => wo]]]
 function djs_ml_frame_sources(): array {
     $groups = [];
     $add = static function (string $group, string $title, $text, string $where) use (&$groups): void {
@@ -201,6 +201,15 @@ function djs_ml_frame_sources(): array {
             foreach (djs_ml_widget_texts($instance, $m[1]) as $text) {
                 $add("widgets", __("Widgets", DJS_ML_PLUGIN), $text, $where);
             }
+        }
+    }
+    // Autorentexte - nur von Autoren, von denen ein uebersetzter Inhalt erscheint. Gelesen wird das Profil
+    // selbst: Der Filter unten wuerde einen schon uebersetzten Text liefern, wenn der Export ueber AJAX laeuft.
+    $types = djs_ml_post_types();
+    foreach ($types ? get_users(["has_published_posts" => $types, "fields" => ["ID", "display_name"]]) : [] as $user) {
+        $bio = get_user_meta((int) $user->ID, "description", true);
+        foreach (array_keys(DJS_ML_Translator::candidates(is_string($bio) ? $bio : "")) as $text) {
+            $add("authors", __("Authors", DJS_ML_PLUGIN), (string) $text, (string) $user->display_name);
         }
     }
     return (array) apply_filters("djs_ml_frame_sources", $groups);
@@ -238,6 +247,13 @@ add_filter("widget_title", "djs_ml_frame_text", 20);
 add_filter("widget_text", "djs_ml_frame_html", 5);
 add_filter("widget_custom_html_content", "djs_ml_frame_html", 5);
 add_filter("widget_block_content", "djs_ml_frame_html", 20);
+
+// ---------- Autoren ----------
+
+// Der Autorentext aus dem Profil ("Biografische Angaben"): Autorenkasten unter den Beitraegen,
+// Einleitung und Beschreibung der Autorenseite. Alle lesen ihn ueber get_the_author_meta("description").
+// Das Profil gilt im ganzen Netzwerk, die Uebersetzung je Site - wie die Texte von Menues und Widgets.
+add_filter("get_the_author_description", "djs_ml_frame_html", 20);
 
 // ---------- Startseite ----------
 

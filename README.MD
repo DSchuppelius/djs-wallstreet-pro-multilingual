@@ -2,10 +2,10 @@
 
 Multilingual support for sites running the DJS-Wallstreet-Pro theme and its plugins.
 
-**Status: early version (0.9.6).** Tested on a local single site and a local multisite network, not yet used in production.
+**Status: early version (0.9.7).** Tested on a local single site and a local multisite network, not yet used in production.
 
 -   **Contributors:** DSchuppelius
--   **Version:** 0.9.6
+-   **Version:** 0.9.7
 -   **Requires Plugins:** djs-wallstreet-pro-core; for the tools DJS-Wallstreet-Pro Post-Types 1.23.0 or newer
 -   **License:** GNU General Public License v3 or later
 -   **License URI:** http://www.gnu.org/licenses/gpl.html
@@ -19,7 +19,7 @@ The content of a site stays in its main language (the site language, e.g. German
 -   **Posts, pages and other content types** work the same way: one post, a dictionary per language. Which types a site translates is a setting; for each type a translation can be held back until it is complete (title and every text). Lists, archives, search, feeds and the navigation between posts of a further language show only what is online in it. Sections of a page (projects, services, testimonials, latest posts on the front page) do the same, but show the entries of the main language as long as nothing of that type is translated. Links in the content lead to the version of the reader's language.
 -   **Categories, tags and other terms** of the translated types get a translated name and description.
 -   **Comments per language:** a comment belongs to the language version it was written under and appears only there.
--   **The frame of the site:** site title and tagline, the texts of theme and plugins set in the Customizer (headings of the front page, cookie notice, footer ...), labels of menu items and the titles and texts of widgets. Menu items that point to a post or a category follow its translation by themselves; logo and search lead to the start page of the language.
+-   **The frame of the site:** site title and tagline, the texts of theme and plugins set in the Customizer (headings of the front page, cookie notice, footer ...), labels of menu items, the titles and texts of widgets and the biographical info of the authors. Menu items that point to a post or a category follow its translation by themselves; logo and search lead to the start page of the language.
 -   **Fields of the content types:** the texts a post keeps next to its content (subtitle and button of a slider, text of a service, position of a team member ...) belong to the dictionary of the post. Addresses of this site in such fields lead to the language version.
 -   **Texts in shortcodes and image descriptions:** attributes of shortcodes that carry visible text (`title`, `label`, `caption`, `x-title` ... - e.g. the title of a chart) and the alt text of the featured image belong to the dictionary of the post.
 -   **Forms of Contact Form 7:** labels, placeholders, button and messages.
@@ -75,7 +75,10 @@ Texts from settings are stored per language in the option `djs_ml_texts_<languag
 -   **Texts from settings:** the toolbox, site title and tagline, and every text field of the Customizer that holds text. The plugin asks the Customizer for its text fields whenever this page, the export or the import needs them. An empty field keeps the text of the main language.
 -   **Menus:** items with a label of their own. Items without one show the translated title of their target; custom links to this site lead to the language version.
 -   **Forms:** the texts and messages of every Contact Form 7 form.
--   **Widgets:** titles, text fields and the texts of text, HTML and block widgets, including the labels of blocks (search) and texts inside shortcodes. Menus and widgets share one dictionary per language - a text translated once is translated everywhere.
+-   **Widgets:** titles, text fields and the texts of text, HTML and block widgets, including the labels of blocks (search) and texts inside shortcodes.
+-   **Authors:** the biographical info of the user profile, shown in the author box below posts and on the author page (text and description). Only authors of a translated content type are listed. The profile is shared by the whole network, its translation belongs to each site.
+
+Menus, widgets, forms and authors share one dictionary per language - a text translated once is translated everywhere.
 
 ## Sitemaps
 
