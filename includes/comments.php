@@ -21,6 +21,12 @@ function djs_ml_comment_meta_query(string $lang): array {
         : ["key" => DJS_ML_COMMENT_META, "value" => $lang];
 }
 
+// Die Sprachfassung, unter der ein Kommentar steht.
+function djs_ml_comment_lang(int $comment_id): string {
+    $lang = (string) get_comment_meta($comment_id, DJS_ML_COMMENT_META, true);
+    return isset(djs_ml_languages()[$lang]) ? $lang : djs_ml_default();
+}
+
 // Gilt die Trennung fuer diesen Beitrag? Nur bei uebersetzten Typen - und erst, wenn die Seite
 // ueberhaupt weitere Sprachen fuehrt.
 function djs_ml_comments_split(int $post_id): bool {

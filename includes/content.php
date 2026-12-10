@@ -234,7 +234,9 @@ function djs_ml_internal_url(string $url, string $lang): string {
             $known[$key] = (string) apply_filters("djs_ml_foreign_url", $main, $lang);
         } elseif ($post && djs_ml_is_translated_type($post->post_type)) {
             $suffix = (string) preg_replace('~^[^?#]*~', "", $absolute);
-            $known[$key] = djs_ml_translation($post->ID, $lang) ? djs_ml_post_url($post, $lang) . $suffix : $absolute;
+            // Verweis auf einen Kommentar: Er steht nur unter der Fassung seiner Sprache.
+            $target = preg_match('~#comment-(\d+)$~', $suffix, $m) && djs_ml_comments_split($post->ID) ? djs_ml_comment_lang((int) $m[1]) : $lang;
+            $known[$key] = djs_ml_translation($post->ID, $target) ? djs_ml_post_url($post, $target) . $suffix : $absolute;
         } else {
             $known[$key] = djs_ml_url($absolute, $lang);
         }

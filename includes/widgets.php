@@ -142,7 +142,7 @@ add_filter("get_comment_link", function ($link, $comment) {
     if (!is_string($link) || !$comment instanceof WP_Comment || (is_admin() && !wp_doing_ajax()) || !djs_ml_comments_split((int) $comment->comment_post_ID)) {
         return $link;
     }
-    $lang = (string) get_comment_meta((int) $comment->comment_ID, DJS_ML_COMMENT_META, true) ?: djs_ml_default();
-    $post = $lang !== djs_ml_current() && isset(djs_ml_languages()[$lang]) ? get_post((int) $comment->comment_post_ID) : null;
+    $lang = djs_ml_comment_lang((int) $comment->comment_ID);
+    $post = $lang !== djs_ml_current() ? get_post((int) $comment->comment_post_ID) : null;
     return $post ? djs_ml_post_url($post, $lang) . "#comment-" . $comment->comment_ID : $link;
 }, 20, 2);
