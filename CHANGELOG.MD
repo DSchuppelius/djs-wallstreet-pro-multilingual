@@ -1,5 +1,17 @@
 ### Versionhistory
 
+#### Version 0.9.4:
+    1. Fixed: sentences with a link or other markup in widgets stayed in the main language,
+       because saving damaged the markers of the translation. Translations already stored are
+       repaired when they are read
+    2. Fixed: a single emoji in a text could make the database refuse the whole translation of
+       a post without a message (tables with the older character set utf8mb3)
+    3. Widgets: text fields of classic widgets (e.g. the list of post formats), labels of blocks
+       (e.g. search) and texts inside shortcodes can be translated
+    4. Top posts of Jetpack show the translated titles
+    5. Latest comments: only comments of the requested language, those of the main language as
+       long as there are none. The link of a comment leads to the language it was written in
+
 #### Version 0.9.3:
     1. Fixed: shortcodes inside a translated sentence lost their quotation marks; a shortcode
        that relies on its attributes ([age begin="..."]) could stop the whole page with an error
