@@ -137,12 +137,10 @@ function djs_ml_detect(): void {
                 return $dirs;
             }, 20);
         }
-    } elseif (djs_ml_is_background_request($uri)) {
-        // Abfragen im Hintergrund (REST, AJAX) haben eine feste Adresse - die Seite gibt ihre Sprache mit.
-        $code = sanitize_key($_GET["djs_lang"] ?? "");
-        $lang = isset(djs_ml_extra_languages()[$code]) ? $code : "";
-    } elseif (!is_admin()) {
-        foreach (array_keys(djs_ml_extra_languages()) as $code) {
+    } else {
+        // Verzeichnis: Die Sprache steht vorn im Pfad - bei Seiten und bei REST (Scripts haengen ihre Pfade
+        // an die Basis von REST an; eine Sprache als Parameter wuerde dabei zerschnitten).
+        foreach (is_admin() ? [] : array_keys(djs_ml_extra_languages()) as $code) {
             $prefix = $home_path . "/" . $code;
             if (!preg_match('~^' . preg_quote($prefix, "~") . '(?=/|\?|$)~', $uri)) {
                 continue;
@@ -157,6 +155,11 @@ function djs_ml_detect(): void {
                 $_SERVER["PATH_INFO"] = substr((string) $_SERVER["PATH_INFO"], strlen($code) + 1) ?: "/";
             }
             break;
+        }
+        if ($lang === "" && djs_ml_is_background_request($uri)) {
+            // AJAX (und REST ohne Sprache im Pfad) hat eine feste Adresse - die Seite gibt ihre Sprache mit.
+            $code = sanitize_key($_GET["djs_lang"] ?? "");
+            $lang = isset(djs_ml_extra_languages()[$code]) ? $code : "";
         }
     }
     djs_ml_state(["lang" => $lang, "request" => (string) substr($uri, strlen($home_path))]);
@@ -173,15 +176,22 @@ function djs_ml_locale($locale) {
 add_filter("locale", "djs_ml_locale", 20);
 add_filter("determine_locale", "djs_ml_locale", 20);
 
-// Verzeichnis: Abfragen im Hintergrund nehmen die Sprache als Parameter mit (auf einer Subdomain
-// tragen sie sie in der Domain).
+// Verzeichnis: AJAX nimmt die Sprache als Parameter mit, REST traegt sie vorn im Pfad wie die Seiten
+// (auf einer Subdomain tragen beide sie in der Domain). Ohne schoene Permalinks (?rest_route=) bleibt
+// auch fuer REST nur der Parameter.
 function djs_ml_background_url($url) {
     if (djs_ml_is_default() || djs_ml_mode() !== "directory" || !is_string($url)) {
         return $url;
     }
     return add_query_arg("djs_lang", djs_ml_current(), $url);
 }
-add_filter("rest_url", "djs_ml_background_url", 20);
+add_filter("rest_url", static function ($url) {
+    if (djs_ml_is_default() || djs_ml_mode() !== "directory" || !is_string($url) || strpos($url, "rest_route=") !== false) {
+        return djs_ml_background_url($url);
+    }
+    $localized = djs_ml_url($url, djs_ml_current());
+    return $localized !== $url ? $localized : djs_ml_background_url($url);
+}, 20);
 add_filter("admin_url", static fn($url, $path) => is_string($path) && str_starts_with($path, "admin-ajax.php") ? djs_ml_background_url($url) : $url, 20, 2);
 
 // Die Adresse traegt die Sprache - WordPress soll sie nicht "berichtigen".

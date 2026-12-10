@@ -93,18 +93,23 @@ add_filter("request", function (array $vars): array {
     // Seiten mit uebersetzten Pfadteilen kennt WordPress nicht und haelt sie fuer etwas anderes: Unterseiten
     // fuer Beitraege, oberste Seiten fuer eine Kategorie (Permalinks mit %category%) oder einen Autor.
     if ($path !== "" && djs_ml_is_translated_type("page") && (strpos($path, "/") !== false || array_intersect_key($vars, ["category_name" => 1, "author_name" => 1, "error" => 1]))) {
-        $paths = ["" => $path];
+        // [pfad der seite, weitere angaben]
+        $paths = [[$path, []]];
+        // Einbettung in eine andere Seite (oEmbed): /seite/embed/
+        if (preg_match('~^(.+)/embed$~', $path, $m)) {
+            $paths[] = [$m[1], ["embed" => "true"]];
+        }
         // Blaettern: /seite/page/2/ (Liste in einer Seite), /seite/comment-page-2/, /seite/2/ (geteilter Inhalt)
         $bases = ["paged" => $GLOBALS["wp_rewrite"]->pagination_base . "/", "cpage" => $GLOBALS["wp_rewrite"]->comments_pagination_base . "-", "page" => ""];
         foreach ($bases as $key => $base) {
             if (preg_match('~^(.+)/' . preg_quote($base, "~") . '(\d+)$~', $path, $m)) {
-                $paths[$key] = $m[1];
+                $paths[] = [$m[1], [$key => $m[2]]];
                 break;
             }
         }
-        foreach ($paths as $key => $page_path) {
+        foreach ($paths as [$page_path, $more]) {
             if (!get_page_by_path($page_path) && ($post = djs_ml_page_by_path($page_path, $lang))) {
-                return ["pagename" => get_page_uri($post)] + ($key !== "" ? [$key => $m[2]] : []);
+                return ["pagename" => get_page_uri($post)] + $more;
             }
         }
     }
@@ -136,6 +141,10 @@ add_filter("request", function (array $vars): array {
 // Die aufgerufene Seite eines Beitrags an seine Adresse haengen: geteilter Inhalt (/2/) in jeder Sprache,
 // Listen in einer Seite (/page/2/) und Kommentare nur in der aufgerufenen - sie sind je Sprache verschieden lang.
 function djs_ml_paged_url(string $url, string $lang): string {
+    if (is_embed()) {
+        // Einbettung (oEmbed): in jeder Sprache deren Einbettung
+        return strpos($url, "?") !== false ? add_query_arg("embed", "true", $url) : user_trailingslashit(trailingslashit($url) . "embed");
+    }
     $suffix = (int) get_query_var("page") > 1 ? (string) (int) get_query_var("page") : "";
     if ($suffix === "" && $lang === djs_ml_current()) {
         if ((int) get_query_var("paged") > 1) {
@@ -210,6 +219,53 @@ add_filter("the_content", function ($content) {
     return djs_ml_translate_shortcodes($content, (array) $tr["strings"]);
 }, 5);
 
+// Beitrag zu einer Adresse der Hauptsprache (0: keiner). Eine veraltete Adresse loest sie auf wie
+// WordPress beim Aufruf: Sieht sie nach einem einzelnen Beitrag aus, den es dort nicht gibt (Unterseite
+// unter eine andere Seite gezogen, Kurzadresse geaendert), gilt der eine veroeffentlichte Beitrag mit
+// dieser frueheren Kurzadresse (wp_old_slug_redirect) oder mit diesem Namen (redirect_guess_404_permalink,
+// streng). Mehrdeutiges bleibt ungeloest.
+function djs_ml_url_post_id(string $absolute): int {
+    global $wpdb;
+    // Was url_to_postid gefragt hat: die erste Abfrage, die es stellt
+    $asked = null;
+    $watch = static function ($query) use (&$asked): void {
+        if ($asked === null && $query instanceof WP_Query) {
+            $asked = !$query->is_singular() ? [] : [
+                "name" => (string) $query->get("name"),
+                "pagename" => (string) $query->get("pagename"),
+                "type" => is_string($query->get("post_type")) ? (string) $query->get("post_type") : "",
+            ];
+        }
+    };
+    add_action("pre_get_posts", $watch, PHP_INT_MIN);
+    try {
+        $id = (int) djs_ml_neutral(static fn() => url_to_postid($absolute));
+    } finally {
+        remove_action("pre_get_posts", $watch, PHP_INT_MIN);
+    }
+    if ($id || !$asked) {
+        return $id;
+    }
+    $name = $asked["name"] !== "" ? $asked["name"] : basename($asked["pagename"]);
+    if ($name === "") {
+        return 0;
+    }
+    $type = $asked["type"] !== "" ? $asked["type"] : ($asked["pagename"] !== "" ? "page" : "post");
+    $ids = $wpdb->get_col($wpdb->prepare(
+        "SELECT p.ID FROM {$wpdb->posts} p INNER JOIN {$wpdb->postmeta} m ON m.post_id = p.ID
+         WHERE m.meta_key = '_wp_old_slug' AND m.meta_value = %s AND p.post_type = %s AND p.post_status = 'publish' LIMIT 2",
+        $name, $type
+    ));
+    if (count($ids) !== 1) {
+        $types = $asked["type"] !== "" ? [$asked["type"]] : array_values(array_diff(get_post_types(["public" => true]), ["attachment"]));
+        $ids = $types ? $wpdb->get_col($wpdb->prepare(
+            "SELECT ID FROM {$wpdb->posts} WHERE post_name = %s AND post_status = 'publish' AND post_type IN (" . implode(",", array_fill(0, count($types), "%s")) . ") LIMIT 2",
+            array_merge([$name], $types)
+        )) : [];
+    }
+    return count($ids) === 1 ? (int) $ids[0] : 0;
+}
+
 // Eine Adresse dieser Seite in der Sprache: Beitraege mit Fassung unter ihrer uebersetzten
 // Kurzadresse, Beitraege ohne Fassung bleiben in der Hauptsprache, alles andere bekommt die Sprache.
 function djs_ml_internal_url(string $url, string $lang): string {
@@ -228,7 +284,7 @@ function djs_ml_internal_url(string $url, string $lang): string {
     $key = $lang . "|" . $absolute;
     if (!isset($known[$key])) {
         // In der Hauptsprache nachschlagen: Dort gelten deren Adressen und die Startseite ohne Sprachkuerzel.
-        $id = (int) djs_ml_neutral(static fn() => url_to_postid($absolute));
+        $id = djs_ml_url_post_id($absolute);
         $post = $id ? get_post($id) : null;
         if ($post && !djs_ml_is_own_url($main = djs_ml_post_url($post, djs_ml_default()))) {
             $known[$key] = (string) apply_filters("djs_ml_foreign_url", $main, $lang);
@@ -263,6 +319,56 @@ function djs_ml_localize_links(string $content, string $lang): string {
         return $new === $url ? $m[0] : $m[1] . $m[2] . esc_url($new) . $m[2];
     }, $content);
 }
+
+// ---------- Eingebettete Beitraege ----------
+
+// Beitraege dieser Website bettet WordPress ohne Umweg ueber das Netz ein - aber nur unter ihrer
+// aktuellen Adresse der Hauptsprache. Veraltete Adressen (die Einbettung bliebe sonst ein nackter
+// Link, sobald WordPress sie neu erzeugt) und Adressen einer Sprachfassung loest es hier auf.
+add_filter("oembed_request_post_id", function ($post_id, $url) {
+    if ($post_id || !is_string($url)) {
+        return $post_id;
+    }
+    $absolute = djs_ml_url($url, djs_ml_default());
+    return djs_ml_url_within($absolute, djs_ml_base(djs_ml_default())) ? djs_ml_url_post_id($absolute) : $post_id;
+}, 10, 2);
+
+// Ein eingebetteter Beitrag dieser Website (oEmbed: Zitat mit Link, dazu ein iframe mit der Vorschau)
+// in der Sprache, in der die Seite aufgerufen ist. WordPress speichert das HTML einmal je Beitrag - mit
+// Titel und Adresse von damals, in der Sprache, in der es entstand. Deshalb hier fuer jede Sprache neu:
+// Link, Titel und Adresse der Vorschau des Beitrags, wie es ihn jetzt in der Sprache gibt.
+add_filter("embed_oembed_html", function ($html, $url) {
+    if (!is_string($html) || !is_string($url) || strpos($html, "wp-embedded-content") === false || (is_admin() && !wp_doing_ajax())) {
+        return $html;
+    }
+    $absolute = djs_ml_url(html_entity_decode($url, ENT_QUOTES), djs_ml_default());
+    if (!djs_ml_url_within($absolute, djs_ml_base(djs_ml_default()))) {
+        return $html;
+    }
+    $id = djs_ml_url_post_id($absolute);
+    $post = $id ? get_post($id) : null;
+    if (!$post || $post->post_status !== "publish" || !djs_ml_is_translated_type($post->post_type)) {
+        return $html;
+    }
+    // Ohne Fassung in der Sprache fuehren Permalink und Titel von selbst zur Hauptsprache.
+    $title = get_the_title($post);
+    $link = (string) get_permalink($post);
+    $embed = (string) get_post_embed_url($post);
+    $html = (string) preg_replace_callback('~(<blockquote\b[^>]*\bwp-embedded-content\b[^>]*>)\s*<a\b[^>]*>.*?</a>~is', static function (array $m) use ($link, $title): string {
+        return $m[1] . '<a href="' . esc_url($link) . '">' . $title . "</a>";
+    }, $html);
+    return (string) preg_replace_callback('~<iframe\b[^>]*\bwp-embedded-content\b[^>]*>~is', static function (array $m) use ($embed, $title): string {
+        $tag = (string) preg_replace_callback('~(\ssrc=)(["\'])(.*?)\2~is', static function (array $s) use ($embed): string {
+            // Das Geheimnis hinter # verbindet iframe und Zitat - es bleibt.
+            $src = html_entity_decode($s[3], ENT_QUOTES);
+            $hash = strpos($src, "#");
+            return $s[1] . $s[2] . esc_url($embed . ($hash !== false ? substr($src, $hash) : "")) . $s[2];
+        }, $m[0], 1);
+        // Beschriftung wie bei WordPress (get_post_embed_html), aus dessen Sprachdatei
+        $label = sprintf(__('&#8220;%1$s&#8221; &#8212; %2$s'), $title, get_bloginfo("name"));
+        return (string) preg_replace('~(\stitle=)(["\']).*?\2~is', '$1"' . str_replace(['\\', '$'], ['\\\\', '\\$'], esc_attr($label)) . '"', $tag, 1);
+    }, $html);
+}, 20, 2);
 
 function djs_ml_post_title($title, $post = null) {
     $id = $post instanceof WP_Post ? $post->ID : (int) $post;

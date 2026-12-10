@@ -2,10 +2,10 @@
 
 Multilingual support for sites running the DJS-Wallstreet-Pro theme and its plugins.
 
-**Status: early version (0.9.7).** Tested on a local single site and a local multisite network, not yet used in production.
+**Status: early version (0.9.8).** Tested on a local single site and a local multisite network, not yet used in production.
 
 -   **Contributors:** DSchuppelius
--   **Version:** 0.9.7
+-   **Version:** 0.9.8
 -   **Requires Plugins:** djs-wallstreet-pro-core; for the tools DJS-Wallstreet-Pro Post-Types 1.23.0 or newer
 -   **License:** GNU General Public License v3 or later
 -   **License URI:** http://www.gnu.org/licenses/gpl.html
@@ -23,6 +23,8 @@ The content of a site stays in its main language (the site language, e.g. German
 -   **Fields of the content types:** the texts a post keeps next to its content (subtitle and button of a slider, text of a service, position of a team member ...) belong to the dictionary of the post. Addresses of this site in such fields lead to the language version.
 -   **Texts in shortcodes and image descriptions:** attributes of shortcodes that carry visible text (`title`, `label`, `caption`, `x-title` ... - e.g. the title of a chart) and the alt text of the featured image belong to the dictionary of the post.
 -   **Forms of Contact Form 7:** labels, placeholders, button and messages.
+-   **Sliders of Slider Revolution:** the texts of the layers and the titles of the slides - in the HTML of the page, in the data the slider script draws from, and in the slides it loads later.
+-   **Embedded posts of this site** (a link to a post on a line of its own): title, link and preview follow the language of the page, whenever WordPress stored the embed. An address that is out of date (a page moved under another one, a changed slug) is resolved like WordPress does when it is called - for embeds and for links in the content.
 -   **Cookie notice of GDPR Framework:** heading, message, buttons and link text.
 -   **Number format** follows the language: `toLocaleString("de-DE")` becomes `toLocaleString("en-US")`. Code that goes on working with the formatted number is adapted too, for example `.replace(/,0$/, "")` or reading a displayed value back for a chart.
 -   **Translated title, address, summary and search terms** per tool and translated names of the areas. The tool catalog shows them in the requested language, across the sites of a network.
@@ -75,10 +77,11 @@ Texts from settings are stored per language in the option `djs_ml_texts_<languag
 -   **Texts from settings:** the toolbox, site title and tagline, and every text field of the Customizer that holds text. The plugin asks the Customizer for its text fields whenever this page, the export or the import needs them. An empty field keeps the text of the main language.
 -   **Menus:** items with a label of their own. Items without one show the translated title of their target; custom links to this site lead to the language version.
 -   **Forms:** the texts and messages of every Contact Form 7 form.
+-   **Sliders:** the texts of the layers and the titles of the published slides of every Slider Revolution module, as the site shows them (version 7 or 6 of its data, depending on its engine).
 -   **Widgets:** titles, text fields and the texts of text, HTML and block widgets, including the labels of blocks (search) and texts inside shortcodes.
 -   **Authors:** the biographical info of the user profile, shown in the author box below posts and on the author page (text and description). Only authors of a translated content type are listed. The profile is shared by the whole network, its translation belongs to each site.
 
-Menus, widgets, forms and authors share one dictionary per language - a text translated once is translated everywhere.
+Menus, widgets, forms, sliders and authors share one dictionary per language - a text translated once is translated everywhere.
 
 ## Sitemaps
 
@@ -101,6 +104,10 @@ On import, entries edited by hand are kept, entries the file does not name stay 
 -   `php bin/extract.php <wordpress-dir> [slug] [domain] [language]` prints the same export as the backend.
 -   `php bin/import.php <wordpress-dir> <language> <file.json> [domain]` reads translations; entries edited by hand are kept.
 
+## Tests
+
+`php tests/units.php` checks the parts that run without WordPress (what counts as text, the data of Slider Revolution); it exits with 1 if a check fails. Everything else is tested in a local single site and multisite network.
+
 ## For developers
 
 | function / hook                   | purpose                                                                                         |
@@ -116,6 +123,7 @@ On import, entries edited by hand are kept, entries the file does not name stay 
 | `djs_ml_post_types()`             | the translated content types of the site (filter `djs_ml_post_types`)                           |
 | `djs_ml_taxonomies()`             | their public taxonomies (filter `djs_ml_taxonomies`)                                            |
 | `djs_ml_post_url($post, $lang)`   | address of a post in a language                                                                 |
+| `djs_ml_url_post_id($url)`        | the post of an address of the main language; out-of-date addresses are resolved like WordPress |
 | filter `djs_ml_foreign_url`       | the version of an address outside this site in a language (tools of other sites of the network) |
 | filter `djs_ml_post_fields`       | the fields of the translation page of a post (title, address, summary ...)                      |
 | query var `djs_ml_all`            | a query that shall also find posts without a version in the requested language                 |
