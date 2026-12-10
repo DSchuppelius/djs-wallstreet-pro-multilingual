@@ -318,8 +318,14 @@ final class DJS_ML_Translator {
     }
 
     private static function has_words(string $text): bool {
-        // Reine Kurzcodes ([contact-form-7 id="5"]) sind kein Text.
-        return preg_match('~\p{L}{2,}~u', $text) && !preg_match('~^\s*(\[/?[a-zA-Z][\w-]*(\s[^\]]*)?\]\s*)+$~', $text);
+        // Reine Kurzcodes ([contact-form-7 id="5"]) sind kein Text, eine Adresse allein auch nicht.
+        return preg_match('~\p{L}{2,}~u', $text) && !preg_match('~^\s*(\[/?[a-zA-Z][\w-]*(\s[^\]]*)?\]\s*)+$~', $text) && !self::is_address($text);
+    }
+
+    // Eine Web- oder E-Mail-Adresse allein: Sie steht z. B. fuer einen eingebetteten Beitrag und muss
+    // bleiben, wie sie ist - auch wenn ein aelteres Woerterbuch sie fuehrt (Sprache: content.php).
+    private static function is_address(string $text): bool {
+        return (bool) preg_match('~^\s*(?:https?://|www\.)\S+\s*$|^\s*[^\s@]+@[^\s@]+\.[a-z]{2,}\s*$~i', $text);
     }
 
     // Ist die Zeichenkette aus dem Script wahrscheinlich sichtbarer Text? Liefert "" (nein),
@@ -471,7 +477,8 @@ final class DJS_ML_Translator {
         $skip = 0;
         $tag = static function (string $tag) use ($dict): string {
             foreach (self::attributes($tag) as $attr) {
-                $hit = self::lookup($dict, html_entity_decode($attr[2], ENT_QUOTES | ENT_HTML5, "UTF-8"));
+                $value = html_entity_decode($attr[2], ENT_QUOTES | ENT_HTML5, "UTF-8");
+                $hit = self::is_address($value) ? null : self::lookup($dict, $value);
                 if ($hit !== null) {
                     $tag = str_replace($attr[0], " " . $attr[1] . "=" . $attr[3] . esc_attr($hit) . $attr[3], $tag);
                 }
@@ -505,7 +512,8 @@ final class DJS_ML_Translator {
         foreach ($units as $seg) {
             if ($seg[0] === "text") {
                 $core = trim($seg[1]);
-                $hit = $skip === 0 && $core !== "" ? self::lookup($dict, html_entity_decode($core, ENT_QUOTES | ENT_HTML5, "UTF-8")) : null;
+                $plain = html_entity_decode($core, ENT_QUOTES | ENT_HTML5, "UTF-8");
+                $hit = $skip === 0 && $core !== "" && !self::is_address($plain) ? self::lookup($dict, $plain) : null;
                 $out .= $hit === null ? $seg[1] : str_replace($core, self::escape($hit, $core), $seg[1]);
             } elseif ($seg[0] === "tag") {
                 if (in_array($seg[2], self::SKIP_TEXT_IN, true)) {

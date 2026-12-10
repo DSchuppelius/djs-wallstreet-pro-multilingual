@@ -1,5 +1,27 @@
 ### Versionhistory
 
+#### Version 0.9.8:
+    1. Fixed: the texts of a Slider Revolution slider (front page) stayed in the main language and
+       were missing from the export. They are now listed under Translations > Settings, menus and
+       widgets and in the export, as "Sliders", and appear translated in the HTML of the page, in
+       the data of the slider script and in the slides it loads later
+    2. Fixed: an embedded post of this site kept the title, link and preview of the main language
+       on translated pages. Title, link and preview now follow the language of the page
+    3. Fixed: links to an out-of-date address of this site (a page moved under another page, a
+       changed slug) stayed in the main language on translated pages. They are resolved like
+       WordPress resolves them when called and lead to the translated version. WordPress also
+       finds the post of such an address again when it renews an embed
+    4. Fixed: the embed view of a translated page (/page/embed/) under its translated address
+       led to the main language
+    5. A bare address or e-mail address on its own is no longer a text to translate (export,
+       state of the translation), and an entry for one in an older dictionary is not applied.
+       The state of all translations is recounted on the next visit to the backend
+    6. Fixed: in directory mode, scripts that load data over REST got a broken address, because
+       the language was a parameter of the REST base and they append their path to it (Slider
+       Revolution loads its further slides that way). REST now carries the language at the
+       front of the path like the pages (example.org/en/wp-json/...); the parameter still works
+    7. Tests for the parts that run without WordPress: php tests/units.php
+
 #### Version 0.9.7:
     1. Fixed: the biographical info of the authors (user profile) stayed in the main language in
        the author box below posts and on the author page, and the export did not contain it. It
