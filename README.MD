@@ -2,10 +2,10 @@
 
 Multilingual support for sites running the DJS-Wallstreet-Pro theme and its plugins.
 
-**Status: early version (0.9.5).** Tested on a local single site and a local multisite network, not yet used in production.
+**Status: early version (0.9.6).** Tested on a local single site and a local multisite network, not yet used in production.
 
 -   **Contributors:** DSchuppelius
--   **Version:** 0.9.5
+-   **Version:** 0.9.6
 -   **Requires Plugins:** djs-wallstreet-pro-core; for the tools DJS-Wallstreet-Pro Post-Types 1.23.0 or newer
 -   **License:** GNU General Public License v3 or later
 -   **License URI:** http://www.gnu.org/licenses/gpl.html
@@ -24,7 +24,7 @@ The content of a site stays in its main language (the site language, e.g. German
 -   **Texts in shortcodes and image descriptions:** attributes of shortcodes that carry visible text (`title`, `label`, `caption`, `x-title` ... - e.g. the title of a chart) and the alt text of the featured image belong to the dictionary of the post.
 -   **Forms of Contact Form 7:** labels, placeholders, button and messages.
 -   **Cookie notice of GDPR Framework:** heading, message, buttons and link text.
--   **Number format** follows the language: `toLocaleString("de-DE")` becomes `toLocaleString("en-US")`.
+-   **Number format** follows the language: `toLocaleString("de-DE")` becomes `toLocaleString("en-US")`. Code that goes on working with the formatted number is adapted too, for example `.replace(/,0$/, "")` or reading a displayed value back for a chart.
 -   **Translated title, address, summary and search terms** per tool and translated names of the areas. The tool catalog shows them in the requested language, across the sites of a network.
 -   **Texts of theme and plugins** switch to the language file of the requested language.
 -   **Texts from settings** (title and introduction of the toolbox, notice below the tools) get a translation per language.

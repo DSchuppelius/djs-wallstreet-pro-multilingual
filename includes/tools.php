@@ -214,3 +214,32 @@ function djs_ml_tools_index_drop_all(): void {
     }
 }
 add_action("djs_ml_network_settings_saved", "djs_ml_tools_index_drop_all");
+
+// ---------- Optik-Baustein der Baurechner ----------
+
+// djs-bk.js (Post-Types ab 1.23.2) erkennt an deutschen Mustern, welche Zeile Kachel, Haken oder Tacho
+// wird und welche Karte zu welchem Reiter gehoert. Die Muster stehen als regulaere Ausdruecke im
+// Inhalt und bleiben, wie sie sind - der Baustein bekommt dafuer zu jeder Uebersetzung den Quelltext.
+function djs_ml_source_map(array $strings): array {
+    $map = [];
+    foreach ($strings as $source => $text) {
+        $source = trim((string) $source);
+        $text = trim((string) $text);
+        // Beschriftungen sind kurz; Absaetze und Saetze mit Auszeichnung braucht der Baustein nicht.
+        if ($text !== "" && $text !== $source && mb_strlen($text) > 1 && mb_strlen($text) <= 120 && !preg_match('~</?\d+>~', $source)) {
+            $map[$text][] = $source;
+        }
+    }
+    return $map;
+}
+
+add_action("wp_enqueue_scripts", static function (): void {
+    $post = get_queried_object();
+    if (djs_ml_is_default() || !is_singular() || !$post instanceof WP_Post || !wp_script_is("djs-bk") || !str_contains($post->post_content, "djsBK")) {
+        return;
+    }
+    $map = djs_ml_source_map((array) (djs_ml_translation($post->ID)["strings"] ?? []));
+    if ($map) {
+        wp_add_inline_script("djs-bk", "window.djsBKSource=" . wp_json_encode($map, JSON_HEX_TAG | JSON_UNESCAPED_UNICODE) . ";", "before");
+    }
+}, 30);

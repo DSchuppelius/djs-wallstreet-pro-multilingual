@@ -523,8 +523,44 @@ final class DJS_ML_Translator {
         return $out;
     }
 
+    // Zahlen, die ein Script nach dem Formatieren weiterverarbeitet. toLocaleString() liefert in der
+    // Zielsprache 1,234.50 statt 1.234,50 - wer dann am Komma Nullen abschneidet oder die Anzeige wieder
+    // einliest (Kurven), kaeme auf falsche Werte: aus 92,420 wuerde 92,42, aus 19.8 wuerde 198.
+    private static function js_numbers(string $js): string {
+        $none = '(?:""|\'\')';
+        $zero = '0+\+?\$/';
+        $rules = [
+            // Einlesen: .replace(/\./g, "").replace(",", ".") - auch Eingaben, also 1,234.50 wie 34,90 und 0,125:
+            // Tausender trennt nur ein Komma vor genau drei Ziffern, jedes andere bleibt ein Dezimalkomma.
+            '~(?:\.replace\(\s*/\\\\\./g\s*,\s*' . $none . '\s*\)|\.split\(\s*["\']\.["\']\s*\)\s*\.join\(\s*' . $none . '\s*\))(\s*\.replace\(\s*(?:","|\',\'|/,/g?)\s*,\s*(?:"\."|\'\.\')\s*\))~' => '.replace(/^(\\\\D*0),/,"\\$1.").replace(/,(?=\\\\d{3}(?!\\\\d))/g,"")$1',
+            // Tausenderpunkte der Eingabe: if (/^\d{1,3}(\.\d{3})+$/.test(t)) { t = t.replace(/\./g, "") - 0,125 ist keine
+            '~(?:\\\\d|\[0-9\])\{1,3\}(\((?:\?:)?)\\\\\.((?:\\\\d|\[0-9\])\{3\}\)\+\$/\.test\((\w+)\)\s*\)\s*\{\s*(?:\3\s*=\s*|return\s+Number\(\s*)\3\.replace\(\s*/)\\\\\.(/g)~' => '[1-9]\\\\d{0,2}$1,$2,$4',
+            // Komma von Hand gesetzt: .replace(/\./g, ",")
+            '~(\.replace\(\s*/\\\\\./g?\s*,\s*["\']),(["\']\s*\))~' => '$1.$2',
+            // Zahl im Text suchen: \d[\d.]*(?:,\d+)?
+            '~\[\\\\d\.\]([*+])\(\?:,\\\\d([*+])\)\?~' => '[\\\\d,]$1(?:\\\\.\\\\d$2)?',
+            // Nullen nur hinter dem Komma: if (s.indexOf(",") >= 0) { s = s.replace(/0+$/, "")
+            '~(\.indexOf\(\s*["\']),(["\']\s*\)[^;{}"\']{0,12}\{?\s*(?:return\s+)?[\w.=\s]{1,40}\.replace\(\s*/' . $zero . ')~' => '$1.$2',
+            // ... und das Komma selbst, wenn nichts mehr dahinter steht
+            '~(' . $zero . '\s*,\s*(?:"[^"]*"|\'[^\']*\')\s*\)\s*\.replace\(\s*/),(\$/)~' => '$1\\\\.$2',
+            // Leere Nachkommastellen: .replace(/,0$/, ""), /,?0+$/, /(,\d*?)0+$/, /(,[0-9]*[1-9])0+$/, /,(\d*?)0+$/
+            '~(\.replace\(\s*/\(?),(\??\(?(?:(?:\[0-9\]|\\\\d)\*\??)?(?:\[1-9\])?\)?' . $zero . '\s*,\s*(?:["\'](?!,)|function))~' => '$1\\\\.$2',
+            '~(\.replace\(\s*/),(\((?:\[0-9\]|\\\\d)\*\??\)' . $zero . '\s*,\s*["\']),(\$1["\'])~' => '$1\\\\.$2.$3',
+            '~(\.replace\(\s*["\']),(0+["\']\s*,\s*' . $none . '\s*\))~' => '$1.$2',
+            '~(/\\\\\.\?' . $zero . '\s*,\s*function\s*\((\w+)\)\s*\{\s*return\s+\2\.charAt\(0\)\s*===\s*["\']),~' => '$1.',
+        ];
+        // Tausenderpunkte von Hand: .replace(/\B(?=(\d{3})+(?!\d))/g, "."). Setzt das Script auch das Dezimalkomma
+        // selbst (","+t.slice(...), q += ","), bliebe 1,234,5 - dann gehoeren beide in die Sonderersetzungen.
+        if (!preg_match('~["\'],["\']\s*\+\s*\w+\.(?:slice|split|substr)|\+=\s*["\'],["\']~', $js)) {
+            $rules['~(\.replace\(\s*/\\\\B\(\?=\(\\\\d\{3\}\)\+(?:\(\?!\\\\d\)|\$)\)/g\s*,\s*["\'])\.(["\']\s*\))~'] = '$1,$2';
+        }
+        return preg_replace(array_keys($rules), array_values($rules), $js) ?? $js;
+    }
+
     public static function translate_js(string $js, array $dict, string $from_tag, string $to_tag): string {
-        $tokens = self::js_tokens($js);
+        // Dezimalkomma -> Dezimalpunkt; die uebrigen bekannten Sprachen schreiben das Komma wie das Deutsche.
+        $point = $from_tag === "de-DE" && str_starts_with($to_tag, "en");
+        $tokens = self::js_tokens($point ? self::js_numbers($js) : $js);
         $out = "";
         foreach ($tokens as $k => $tok) {
             if ($tok[0] === "code") {
@@ -543,7 +579,7 @@ final class DJS_ML_Translator {
                 continue;
             }
             // Von Hand gesetztes Dezimalkomma: x.toFixed(2).replace(".", ",") -> Punkt bleibt Punkt
-            if ($text === "," && $from_tag === "de-DE" && $k >= 3 && $tokens[$k - 1][0] === "code" && trim($tokens[$k - 1][1]) === ","
+            if ($text === "," && $point && $k >= 3 && $tokens[$k - 1][0] === "code" && trim($tokens[$k - 1][1]) === ","
                 && $tokens[$k - 2][0] === "str" && self::js_unescape($tokens[$k - 2][2]) === "."
                 && $tokens[$k - 3][0] === "code" && preg_match('~\.replace\(\s*$~', $tokens[$k - 3][1])
                 && isset($tokens[$k + 1]) && preg_match('~^\s*\)~', $tokens[$k + 1][1])) {
