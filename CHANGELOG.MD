@@ -1,5 +1,21 @@
 ### Versionhistory
 
+#### Version 0.9.9:
+    1. Fixed: Open Graph (plugin "og") gave translated pages the description of the main
+       language (og:description, twitter:description, itemprop="description"), because it reads
+       excerpt and content straight from the database. They now hold the summary of the
+       translation or the start of the translated content, cut as the plugin cuts them
+    2. Fixed: Schema & Structured Data for WP did the same in JSON-LD (description of WebPage,
+       BlogPosting ... and articleBody). Both now come from the translation
+    3. Fixed: the navigation in the JSON-LD of Schema & Structured Data for WP
+       (SiteNavigationElement) showed the names and addresses of the language in which it was
+       first built, on the pages of every language - the plugin keeps one copy of the menu for
+       all languages. While the site has further languages it is built per request, in its language
+    4. Fixed: the related posts of Jetpack showed translated titles with the excerpt of the main
+       language. The excerpt below each title now comes from the translation as well
+    5. New functions djs_ml_post_content() and djs_ml_post_description() for plugins that read
+       the content of a post themselves
+
 #### Version 0.9.8:
     1. Fixed: the texts of a Slider Revolution slider (front page) stayed in the main language and
        were missing from the export. They are now listed under Translations > Settings, menus and

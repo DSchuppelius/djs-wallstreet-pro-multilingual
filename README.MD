@@ -2,10 +2,10 @@
 
 Multilingual support for sites running the DJS-Wallstreet-Pro theme and its plugins.
 
-**Status: early version (0.9.8).** Tested on a local single site and a local multisite network, not yet used in production.
+**Status: early version (0.9.9).** Tested on a local single site and a local multisite network, not yet used in production.
 
 -   **Contributors:** DSchuppelius
--   **Version:** 0.9.8
+-   **Version:** 0.9.9
 -   **Requires Plugins:** djs-wallstreet-pro-core; for the tools DJS-Wallstreet-Pro Post-Types 1.23.0 or newer
 -   **License:** GNU General Public License v3 or later
 -   **License URI:** http://www.gnu.org/licenses/gpl.html
@@ -25,6 +25,7 @@ The content of a site stays in its main language (the site language, e.g. German
 -   **Forms of Contact Form 7:** labels, placeholders, button and messages.
 -   **Sliders of Slider Revolution:** the texts of the layers and the titles of the slides - in the HTML of the page, in the data the slider script draws from, and in the slides it loads later.
 -   **Embedded posts of this site** (a link to a post on a line of its own): title, link and preview follow the language of the page, whenever WordPress stored the embed. An address that is out of date (a page moved under another one, a changed slug) is resolved like WordPress does when it is called - for embeds and for links in the content.
+-   **Descriptions that plugins read themselves:** Open Graph (plugin "og": `og:description`, `twitter:description`, `itemprop="description"`), Schema & Structured Data for WP (`description` and `articleBody` in JSON-LD) and the related posts of Jetpack (the excerpt below each title) take excerpt and content straight from the database. On a translated page they get the summary of the translation, or else the start of the translated content, cut as the plugin cuts it. The navigation of the Schema plugin (`SiteNavigationElement`) follows the language too: the plugin keeps one copy of the menu for all languages, so it is built fresh per request while the site has further languages.
 -   **Cookie notice of GDPR Framework:** heading, message, buttons and link text.
 -   **Number format** follows the language: `toLocaleString("de-DE")` becomes `toLocaleString("en-US")`. Code that goes on working with the formatted number is adapted too, for example `.replace(/,0$/, "")` or reading a displayed value back for a chart.
 -   **Translated title, address, summary and search terms** per tool and translated names of the areas. The tool catalog shows them in the requested language, across the sites of a network.
@@ -123,6 +124,8 @@ On import, entries edited by hand are kept, entries the file does not name stay 
 | `djs_ml_post_types()`             | the translated content types of the site (filter `djs_ml_post_types`)                           |
 | `djs_ml_taxonomies()`             | their public taxonomies (filter `djs_ml_taxonomies`)                                            |
 | `djs_ml_post_url($post, $lang)`   | address of a post in a language                                                                 |
+| `djs_ml_post_content($post)`      | the stored content of a post in the requested language (before blocks and shortcodes)           |
+| `djs_ml_post_description($post, $words, $more)` | the description of a post in the requested language as plain text: summary of the translation or start of the translated content |
 | `djs_ml_url_post_id($url)`        | the post of an address of the main language; out-of-date addresses are resolved like WordPress |
 | filter `djs_ml_foreign_url`       | the version of an address outside this site in a language (tools of other sites of the network) |
 | filter `djs_ml_post_fields`       | the fields of the translation page of a post (title, address, summary ...)                      |
