@@ -117,6 +117,10 @@ function djs_ml_sitemap_entries(string $lang): array {
                 continue;
             }
             $alternates = [$default => djs_ml_post_url($post, $default)];
+            // Verweise auf andere Websites gehoeren in deren Sitemap.
+            if (!djs_ml_is_own_url($alternates[$default])) {
+                continue;
+            }
             foreach ($codes as $code) {
                 if ($code !== $default && djs_ml_translation($post->ID, $code)) {
                     $alternates[$code] = djs_ml_post_url($post, $code);

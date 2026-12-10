@@ -2,10 +2,10 @@
 
 Multilingual support for sites running the DJS-Wallstreet-Pro theme and its plugins.
 
-**Status: early version (0.9.1).** Tested on a local single site and a local multisite network, not yet used in production.
+**Status: early version (0.9.2).** Tested on a local single site and a local multisite network, not yet used in production.
 
 -   **Contributors:** DSchuppelius
--   **Version:** 0.9.1
+-   **Version:** 0.9.2
 -   **Requires Plugins:** djs-wallstreet-pro-core; for the tools DJS-Wallstreet-Pro Post-Types 1.23.0 or newer
 -   **License:** GNU General Public License v3 or later
 -   **License URI:** http://www.gnu.org/licenses/gpl.html
@@ -113,6 +113,7 @@ On import, entries edited by hand are kept, entries the file does not name stay 
 | `djs_ml_post_types()`             | the translated content types of the site (filter `djs_ml_post_types`)                           |
 | `djs_ml_taxonomies()`             | their public taxonomies (filter `djs_ml_taxonomies`)                                            |
 | `djs_ml_post_url($post, $lang)`   | address of a post in a language                                                                 |
+| filter `djs_ml_foreign_url`       | the version of an address outside this site in a language (tools of other sites of the network) |
 | filter `djs_ml_post_fields`       | the fields of the translation page of a post (title, address, summary ...)                      |
 | query var `djs_ml_all`            | a query that shall also find posts without a version in the requested language                 |
 | `djs_ml_frame_text($text)`        | a single text in the requested language, from the dictionary of menus and widgets               |

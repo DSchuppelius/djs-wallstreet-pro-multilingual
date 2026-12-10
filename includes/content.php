@@ -188,7 +188,8 @@ function djs_ml_internal_url(string $url, string $lang): string {
     $absolute = strpos($url, "/") === 0 && strpos($url, "//") !== 0 ? rtrim((string) preg_replace('~^(https?://[^/]+).*$~i', '$1', $home), "/") . $url : $url;
     $absolute = djs_ml_url($absolute, djs_ml_default());
     if (!djs_ml_url_within($absolute, $home)) {
-        return $url;
+        // Andere Websites: Ein Teil kann deren Fassung kennen (Tools im Netzwerk, siehe tools.php).
+        return (string) apply_filters("djs_ml_foreign_url", $url, $lang);
     }
     $path = (string) wp_parse_url($absolute, PHP_URL_PATH);
     if (preg_match('~/(wp-content|wp-admin|wp-includes|wp-json)(/|$)|/wp-[a-z-]+\.php$|\.[a-z0-9]{2,5}$~i', $path)) {
@@ -199,7 +200,9 @@ function djs_ml_internal_url(string $url, string $lang): string {
         // In der Hauptsprache nachschlagen: Dort gelten deren Adressen und die Startseite ohne Sprachkuerzel.
         $id = (int) djs_ml_neutral(static fn() => url_to_postid($absolute));
         $post = $id ? get_post($id) : null;
-        if ($post && djs_ml_is_translated_type($post->post_type)) {
+        if ($post && !djs_ml_is_own_url($main = djs_ml_post_url($post, djs_ml_default()))) {
+            $known[$key] = (string) apply_filters("djs_ml_foreign_url", $main, $lang);
+        } elseif ($post && djs_ml_is_translated_type($post->post_type)) {
             $suffix = (string) preg_replace('~^[^?#]*~', "", $absolute);
             $known[$key] = djs_ml_translation($post->ID, $lang) ? djs_ml_post_url($post, $lang) . $suffix : $absolute;
         } else {

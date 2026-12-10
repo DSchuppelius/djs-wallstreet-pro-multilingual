@@ -63,6 +63,16 @@ function djs_ml_url_within(string $url, string $base): bool {
     return $url === $base || strpos($url, $base . "/") === 0 || strpos($url, $base . "?") === 0 || strpos($url, $base . "#") === 0;
 }
 
+// Gehoert die Adresse zu dieser Website, gleich in welcher Sprache?
+function djs_ml_is_own_url(string $url): bool {
+    foreach (array_keys(djs_ml_languages()) as $code) {
+        if (djs_ml_url_within($url, djs_ml_base($code))) {
+            return true;
+        }
+    }
+    return false;
+}
+
 // Eine Adresse dieser Seite in die Fassung einer Sprache umschreiben. Fremde Adressen bleiben.
 function djs_ml_url(string $url, string $lang): string {
     $home = djs_ml_base(djs_ml_default());
@@ -227,6 +237,10 @@ add_action("template_redirect", function (): void {
     }
     $alternates = djs_ml_alternates();
     $lang = djs_ml_current();
+    // Verweis auf eine andere Website (Tool mit externer Adresse): Dorthin leitet der Inhaltstyp selbst.
+    if (!djs_ml_is_own_url($alternates[$lang] ?? $alternates[djs_ml_default()] ?? djs_ml_request_url())) {
+        return;
+    }
     if (!isset($alternates[$lang])) {
         wp_safe_redirect($alternates[djs_ml_default()] ?? djs_ml_request_url(), 302, "DJS-Multilingual");
         exit;
