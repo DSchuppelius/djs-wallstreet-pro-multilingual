@@ -501,7 +501,9 @@ final class DJS_ML_Translator {
                     }
                 }
             }
-            $parts = $keep ? [] : array_values(array_filter($texts, static fn($other) => trim($other) !== $word && preg_match($pattern, $other)));
+            // Laengere Texte ohne Ruecksicht auf Gross- und Kleinschreibung: Scripts vergleichen oft
+            // nach toLowerCase() ("zuruecksetzen" in der Beschriftung "Zuruecksetzen").
+            $parts = $keep ? [] : array_values(array_filter($texts, static fn($other) => trim($other) !== $word && preg_match($pattern . "i", $other)));
             $hints[$text] = ["hint" => $keep ? "keep" : ($parts ? "match" : "free"), "related" => array_slice(array_values(array_unique($keep ?: $parts)), 0, 5)];
         }
         return $hints;

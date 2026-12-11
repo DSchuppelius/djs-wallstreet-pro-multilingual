@@ -1,5 +1,10 @@
 ### Versionhistory
 
+#### Version 0.9.11:
+    1. Fixed: the hint "match" missed longer texts that hold the text in other case - scripts
+       often compare after toLowerCase() ("zurücksetzen" in a button labelled "Zurücksetzen").
+       Longer texts are now found regardless of case; the code is still searched exactly
+
 #### Version 0.9.10:
     1. Texts a script compares or uses as a key (check) now carry a hint in the export and on
        the translation page: "keep" when the text also stands where the translation does not
