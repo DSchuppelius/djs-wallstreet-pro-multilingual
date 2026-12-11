@@ -1,5 +1,12 @@
 ### Versionhistory
 
+#### Version 0.10.0:
+    1. Web app (DJS-Wallstreet-Pro Post-Types 1.25.0): manifest and offline page follow the
+       language of the address. Installed from an English page, the app is called by its English
+       name, starts in the English toolbox and is a separate app from the German one. The service
+       worker stays at the root of the site and serves every language in a directory; a language
+       subdomain gets its own (filter djs_app_language_base)
+
 #### Version 0.9.13:
     1. Security: script replacements ("code") changed the scripts of a post for every user who
        could edit it - editors and site administrators without unfiltered_html could bring their

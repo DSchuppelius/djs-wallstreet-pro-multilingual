@@ -5,7 +5,7 @@ Multilingual support for sites running the DJS-Wallstreet-Pro theme and its plug
 **Status: early version (0.9.13).** Tested on a local single site and a local multisite network, not yet used in production.
 
 -   **Contributors:** DSchuppelius
--   **Version:** 0.9.13
+-   **Version:** 0.10.0
 -   **Requires Plugins:** djs-wallstreet-pro-core; for the tools DJS-Wallstreet-Pro Post-Types 1.23.0 or newer
 -   **License:** GNU General Public License v3 or later
 -   **License URI:** http://www.gnu.org/licenses/gpl.html
