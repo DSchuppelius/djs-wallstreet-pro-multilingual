@@ -98,6 +98,7 @@ $hint = static function (string $html, string $text): array {
 };
 check("frei: nur als ganze Zeichenkette", $hint('<script>var a="Jahre";if(u==="Jahre"){x=1;}</script><p>Laufzeit in Jahren</p>', "Jahre"), ["hint" => "free", "related" => []]);
 check("passend: steht in einem laengeren Text", $hint('<p>Laufzeit in Jahre</p><script>if(w[1]==="Jahre"){x=1;}</script>', "Jahre"), ["hint" => "match", "related" => ["Laufzeit in Jahre"]]);
+check("passend: auch in anderer Schreibung", $hint('<script>var b=btn("Zur\\u00fccksetzen");if(s.toLowerCase().indexOf("zur\\u00fccksetzen")>=0){x=1;}</script>', "zurücksetzen"), ["hint" => "match", "related" => ["Zurücksetzen"]]);
 check("passend: Leerraum aussen zaehlt nicht", $hint('<script>var s=n+" Jahre";if(u==="Jahre"){x=1;}</script>', "Jahre")["hint"], "free");
 check("bleibt: regulaerer Ausdruck", $hint('<script>if(s==="Pfosten"){x=1;}var r=/^(Pfosten|Sparren)/;</script>', "Pfosten"), ["hint" => "keep", "related" => ["code: ){x=1;}var r=/^(Pfosten|Sparren)/;"]]);
 check("bleibt: Wert eines Attributs", $hint('<select><option value="Jahre">Jahre</option></select><script>if(v==="Jahre"){x=1;}</script>', "Jahre"), ["hint" => "keep", "related" => ['attribute: value="Jahre"']]);

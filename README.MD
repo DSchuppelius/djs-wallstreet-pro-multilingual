@@ -2,10 +2,10 @@
 
 Multilingual support for sites running the DJS-Wallstreet-Pro theme and its plugins.
 
-**Status: early version (0.9.10).** Tested on a local single site and a local multisite network, not yet used in production.
+**Status: early version (0.9.11).** Tested on a local single site and a local multisite network, not yet used in production.
 
 -   **Contributors:** DSchuppelius
--   **Version:** 0.9.10
+-   **Version:** 0.9.11
 -   **Requires Plugins:** djs-wallstreet-pro-core; for the tools DJS-Wallstreet-Pro Post-Types 1.23.0 or newer
 -   **License:** GNU General Public License v3 or later
 -   **License URI:** http://www.gnu.org/licenses/gpl.html
@@ -101,7 +101,7 @@ WordPress looks up the site by its domain before plugins are loaded. For `en.exa
 Such a text also carries `hint` and `related`. The plugin translates a text wherever it stands as a string in the script or as text on the page, but not in the code itself (names, regular expressions), in attributes such as `value` or `data-*`, in templates with `${...}` or in data (JSON):
 
 -   `keep`: the text also stands in one of those places or in a technical one (`classList.add("...")`) - `related` names them. Leave it in the main language, or adapt those places with a script replacement (`code`). A word in the code can be the same by chance (`Math.min`); the place shows it.
--   `match`: the text also stands inside longer texts of the page, which the script may take apart - `related` names them. Its translation has to appear in their translations the same way.
+-   `match`: the text also stands inside longer texts of the page (in any case), which the script may take apart - `related` names them. Its translation has to appear in their translations the same way.
 -   `free`: the text stands only as a whole string; it can be translated.
 
 The translation page in the backend shows the same hint on the warning sign of such a text (red, amber, blue).
