@@ -92,7 +92,7 @@ add_action("admin_menu", function (): void {
             $type === "post" ? "edit.php" : "edit.php?post_type=" . $type,
             esc_html__("Translations", DJS_ML_PLUGIN),
             esc_html__("Translations", DJS_ML_PLUGIN),
-            (string) (get_post_type_object($type)->cap->edit_posts ?? "edit_posts"),
+            (string) (get_post_type_object($type)->cap->publish_posts ?? "publish_posts"),
             DJS_ML_TRANSLATE_PAGE,
             "djs_ml_translate_page"
         );
@@ -100,7 +100,7 @@ add_action("admin_menu", function (): void {
 }, 20);
 
 function djs_ml_translate_row_actions(array $actions, WP_Post $post): array {
-    if (djs_ml_is_translated_type($post->post_type) && current_user_can("edit_post", $post->ID)) {
+    if (djs_ml_is_translated_type($post->post_type) && djs_ml_may_translate($post)) {
         foreach (djs_ml_extra_languages() as $code => $language) {
             /* translators: %s: name of a language */
             $actions["djs_ml_" . $code] = sprintf('<a href="%s">%s</a>', esc_url(djs_ml_translate_url($code, $post->ID)), esc_html(sprintf(__("Translate (%s)", DJS_ML_PLUGIN), $language["name"])));
@@ -114,7 +114,8 @@ add_filter("page_row_actions", "djs_ml_translate_row_actions", 10, 2);
 add_action("admin_post_djs_ml_save", function (): void {
     $post_id = (int) ($_POST["post"] ?? 0);
     $lang = sanitize_key($_POST["lang"] ?? "");
-    if (!$post_id || !isset(djs_ml_extra_languages()[$lang]) || !current_user_can("edit_post", $post_id)) {
+    $post = $post_id ? get_post($post_id) : null;
+    if (!$post || !djs_ml_is_translated_type($post->post_type) || !isset(djs_ml_extra_languages()[$lang]) || !djs_ml_may_translate($post)) {
         wp_die(esc_html__("You are not allowed to edit this translation.", DJS_ML_PLUGIN));
     }
     check_admin_referer("djs_ml_save_" . $post_id . "_" . $lang);
@@ -129,6 +130,11 @@ add_action("admin_post_djs_ml_save", function (): void {
             $manual[$source] = true;
         }
     }
+    // Ohne unfiltered_html: geaenderte Uebersetzungen an Stellen, die der Uebersetzer nicht maskiert, filtern.
+    $trusted = djs_ml_user_trusted();
+    if (!$trusted) {
+        $strings = djs_ml_untrusted_strings($strings, (array) $old["strings"], djs_ml_post_candidates($post));
+    }
     $data = ["strings" => $strings];
     foreach (["title", "slug", "menu_title", "text", "keywords"] as $key) {
         // Felder, die der Typ nicht fuehrt, sendet das Formular nicht - sie bleiben, wie sie sind.
@@ -137,13 +143,14 @@ add_action("admin_post_djs_ml_save", function (): void {
             $manual["@" . $key] = true;
         }
     }
+    // Sonderersetzungen greifen in die Scripts ein: aendern nur mit unfiltered_html, sonst bleiben sie.
     $code = trim(wp_unslash((string) ($_POST["code"] ?? "")));
     $decoded = $code === "" ? [] : json_decode($code, true);
-    $data["code"] = is_array($decoded) ? $decoded : (array) $old["code"];
+    [$data["code"], $denied] = djs_ml_code_for_user(is_array($decoded) ? $decoded : (array) $old["code"], (array) $old["code"], $trusted);
     $data["manual"] = $manual;
     djs_ml_save_translation($post_id, $lang, $data);
 
-    wp_safe_redirect(add_query_arg(["saved" => 1, "code_error" => is_array($decoded) ? null : 1], djs_ml_translate_url($lang, $post_id)));
+    wp_safe_redirect(add_query_arg(["saved" => 1, "code_error" => is_array($decoded) ? null : 1, "code_denied" => $denied ? 1 : null], djs_ml_translate_url($lang, $post_id)));
     exit;
 });
 
@@ -154,7 +161,7 @@ function djs_ml_translate_page(): void {
     if (($_GET["view"] ?? "") === "texts" && current_user_can("manage_options")) {
         djs_ml_translate_page_texts($lang);
     } elseif ($post && djs_ml_is_translated_type($post->post_type)) {
-        if (!current_user_can("edit_post", $post->ID)) {
+        if (!djs_ml_may_translate($post)) {
             wp_die(esc_html__("You are not allowed to edit this translation.", DJS_ML_PLUGIN));
         }
         djs_ml_translate_page_tool($post, $lang);
@@ -215,7 +222,7 @@ function djs_ml_translate_page_list(string $lang): void {
     $rows = [];
     $sum = ["posts" => 0, "online" => 0, "done" => 0, "total" => 0];
     foreach ($posts as $post) {
-        if (!current_user_can("edit_post", $post->ID)) {
+        if (!djs_ml_may_translate($post)) {
             continue;
         }
         [$done, $total, $titled] = djs_ml_coverage($post, $lang);
@@ -237,7 +244,7 @@ function djs_ml_translate_page_list(string $lang): void {
     foreach (djs_ml_option_texts() as $group) {
         $option = $group["option"];
         $have = djs_ml_option_translations($lang, $option);
-        foreach (array_keys((array) call_user_func($group["fields"])) as $key) {
+        foreach (array_keys(djs_ml_option_group_fields($group)) as $key) {
             if (djs_ml_option_source($option, (string) $key) !== "") {
                 $texts_total++;
                 $texts_done += ($have[$key] ?? "") !== "" ? 1 : 0;
@@ -343,6 +350,9 @@ function djs_ml_translate_page_tool(WP_Post $post, string $lang): void {
     if (!empty($_GET["code_error"])) {
         echo '<div class="notice notice-error"><p>' . esc_html__("The script replacements are not valid JSON and were not saved.", DJS_ML_PLUGIN) . '</p></div>';
     }
+    if (!empty($_GET["code_denied"])) {
+        echo '<div class="notice notice-error"><p>' . esc_html__("The script replacements were not changed: only users who may use unfiltered HTML can change them.", DJS_ML_PLUGIN) . '</p></div>';
+    }
 
     echo '<form method="post" action="' . esc_url(admin_url("admin-post.php")) . '" id="djs-ml-form">';
     wp_nonce_field("djs_ml_save_" . $post->ID . "_" . $lang);
@@ -428,12 +438,16 @@ function djs_ml_translate_page_tool(WP_Post $post, string $lang): void {
         $unused_note = '<div class="notice notice-warning inline"><p>' . esc_html__("These replacements find their source code in no script of the content and have no effect - the script has probably been changed. Adapt or remove them:", DJS_ML_PLUGIN) . '</p><ul class="djs-ml-unused">'
             . implode("", array_map(static fn($source) => "<li><code>" . esc_html($source) . "</code></li>", $unused)) . '</ul></div>';
     }
-    printf('<details class="djs-ml-box"%s><summary>%s</summary><div class="djs-ml-box__body"><p class="description">%s</p>%s<textarea name="code" rows="6" class="large-text code" spellcheck="false">%s</textarea></div></details>',
-        $tr["code"] || !empty($_GET["code_error"]) ? " open" : "",
+    // Ohne unfiltered_html nur zum Lesen: Das Formular schickt den Inhalt unveraendert zurueck.
+    $readonly = djs_ml_user_trusted() ? "" : '<p class="description">' . esc_html__("Only users who may use unfiltered HTML can change script replacements.", DJS_ML_PLUGIN) . '</p>';
+    printf('<details class="djs-ml-box"%s><summary>%s</summary><div class="djs-ml-box__body"><p class="description">%s</p>%s%s<textarea name="code" rows="6" class="large-text code" spellcheck="false"%s>%s</textarea></div></details>',
+        $tr["code"] || !empty($_GET["code_error"]) || !empty($_GET["code_denied"]) ? " open" : "",
         /* translators: %d: number of script replacements */
         $unused ? esc_html(sprintf(__("Script replacements (%d without effect)", DJS_ML_PLUGIN), count($unused))) : esc_html__("Script replacements", DJS_ML_PLUGIN),
         esc_html__('For the rare places where a script does not hold a visible text as a plain string: a pattern over labels or an ending appended in code. JSON object {"source code": "replacement"}, applied to the scripts before the dictionary.', DJS_ML_PLUGIN),
         $unused_note,
+        $readonly,
+        $readonly !== "" ? " readonly" : "",
         esc_textarea($tr["code"] ? (string) wp_json_encode($tr["code"], JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) : ""));
 
     echo '<div class="djs-ml-savebar">';
@@ -459,6 +473,10 @@ function djs_ml_translate_import_notice(): void {
     if ($result["broken"]) {
         /* translators: %d: number of texts */
         $message .= " " . sprintf(__("Skipped because the numbered marks do not match the source: %d.", DJS_ML_PLUGIN), $result["broken"]);
+    }
+    if (!empty($result["denied"])) {
+        /* translators: %d: number of entries */
+        $message .= " " . sprintf(__("Not taken over because your role may not change them (script replacements, texts of fields that need unfiltered HTML): %d.", DJS_ML_PLUGIN), $result["denied"]);
     }
     if ($result["missing"]) {
         /* translators: %s: list of addresses */
@@ -537,7 +555,7 @@ function djs_ml_translate_page_texts(string $lang): void {
     $boxes = [];
     foreach (djs_ml_option_texts() as $group) {
         $option = $group["option"];
-        foreach ((array) call_user_func($group["fields"]) as $key => $field) {
+        foreach (djs_ml_option_group_fields($group) as $key => $field) {
             $boxes[(string) $group["title"]][] = [$option, (string) $key, $field];
         }
     }

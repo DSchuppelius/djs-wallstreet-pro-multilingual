@@ -2,10 +2,10 @@
 
 Multilingual support for sites running the DJS-Wallstreet-Pro theme and its plugins.
 
-**Status: early version (0.9.12).** Tested on a local single site and a local multisite network, not yet used in production.
+**Status: early version (0.9.13).** Tested on a local single site and a local multisite network, not yet used in production.
 
 -   **Contributors:** DSchuppelius
--   **Version:** 0.9.12
+-   **Version:** 0.9.13
 -   **Requires Plugins:** djs-wallstreet-pro-core; for the tools DJS-Wallstreet-Pro Post-Types 1.23.0 or newer
 -   **License:** GNU General Public License v3 or later
 -   **License URI:** http://www.gnu.org/licenses/gpl.html
@@ -106,7 +106,19 @@ Such a text also carries `hint` and `related`. The plugin translates a text wher
 
 The translation page in the backend shows the same hint on the warning sign of such a text (red, amber, blue).
 
-On import, entries edited by hand are kept, entries the file does not name stay as they are, and translations whose numbered marks do not match the source are skipped. Script replacements (`code`) of the file are added to the existing ones; an empty replacement (`"source code": ""`) removes one - for example those the export lists as `code_unused`. Names of terms and texts from the settings are only filled where nothing is set yet. The format is described in `includes/exchange.php`.
+On import, entries edited by hand are kept, entries the file does not name stay as they are, and translations whose numbered marks do not match the source are skipped. Script replacements (`code`) of the file are added to the existing ones; an empty replacement (`"source code": ""`) removes one - for example those the export lists as `code_unused`. Names of terms and texts from the settings are only filled where nothing is set yet. What the importing user may not change is left out and counted (see *Permissions*). The format is described in `includes/exchange.php`.
+
+## Permissions
+
+A translation may not bring anything onto the site that the same user could not write into the content. In a multisite network only super admins have `unfiltered_html`; contributors, authors, editors and the administrators of a site do not.
+
+-   **Translating** a post needs the right to edit it and to publish posts of its type. A contributor's translation would otherwise go online unseen as soon as someone publishes the post.
+-   **Script replacements** (`code`) change the scripts of a post: only users with `unfiltered_html` can change them, on the translation page and on import. Others see them read-only; an import names what it did not take over.
+-   **Translations of texts the translator does not escape itself** - strings in a script (a script may insert them as HTML), values in shortcodes and fields of a post - go through the HTML filter of posts when a user without `unfiltered_html` changes them and they contain a `<`. Texts of the page and attributes are escaped anyway and stay as typed.
+-   **Texts from settings** carry the capability of their setting: a Customizer field that needs `unfiltered_html` (analytics code, custom CSS) does not appear for other users, and saving or importing leaves its translation as it is.
+-   **Command line:** `bin/` runs with the rights of whoever runs the server (constant `DJS_ML_CLI`, also WP-CLI).
+
+The rules live in `includes/access.php`.
 
 ## Command line
 
@@ -115,7 +127,7 @@ On import, entries edited by hand are kept, entries the file does not name stay 
 
 ## Tests
 
-`php tests/units.php` checks the parts that run without WordPress (what counts as text, the hints on texts a script compares, script replacements without effect, the data of Slider Revolution); it exits with 1 if a check fails. Everything else is tested in a local single site and multisite network.
+`php tests/units.php` checks the parts that run without WordPress (what counts as text, the hints on texts a script compares, script replacements without effect, the data of Slider Revolution, the permissions, strings in scripts, the host of a language subdomain); it exits with 1 if a check fails. It only runs on the command line. Everything else is tested in a local single site and multisite network.
 
 ## For developers
 

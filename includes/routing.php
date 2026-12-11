@@ -118,7 +118,7 @@ function djs_ml_detect(): void {
         $host = strtolower((string) (defined("DJS_ML_ORIGINAL_HOST") ? DJS_ML_ORIGINAL_HOST : ($_SERVER["HTTP_HOST"] ?? "")));
         $port = wp_parse_url($home, PHP_URL_PORT);
         foreach (array_keys(djs_ml_extra_languages()) as $code) {
-            if ($host === strtolower((string) wp_parse_url(djs_ml_base($code), PHP_URL_HOST)) . ($port ? ":" . $port : "")) {
+            if (djs_ml_host_matches($host, (string) wp_parse_url(djs_ml_base($code), PHP_URL_HOST), $port ? (int) $port : null)) {
                 $lang = $code;
             }
         }

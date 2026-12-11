@@ -10,6 +10,8 @@ if ($argc < 2) {
 }
 $_SERVER["HTTP_HOST"] = $argv[3] ?? ($_SERVER["HTTP_HOST"] ?? "localhost");
 $_SERVER["REQUEST_URI"] = "/";
+// Mit den Rechten dessen, der den Server bedient (includes/access.php)
+define("DJS_ML_CLI", true);
 require rtrim($argv[1], "/") . "/wp-load.php";
 
 // Dritte Angabe "sprache": mit dem Stand der Uebersetzung in dieser Sprache (Form wie der Export im Backend).

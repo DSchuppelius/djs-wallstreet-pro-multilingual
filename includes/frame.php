@@ -21,7 +21,9 @@ const DJS_ML_CUSTOMIZER_FIELDS = "djs_ml_customizer_fields";
 // ---------- Customizer ----------
 
 // Meldet der Customizer seine Felder an: alle Textfelder festhalten, die in einer Option oder den
-// Theme-Einstellungen liegen. [option => [feld => [beschriftung, "text" | "textarea"]]], Feld "_" = die Option selbst.
+// Theme-Einstellungen liegen. [option => [feld => [beschriftung, "text" | "textarea", berechtigung]]],
+// Feld "_" = die Option selbst. Die Berechtigung ist die der Einstellung: Wer das Feld im Customizer nicht
+// aendern darf (Analytics-Code verlangt unfiltered_html), darf auch seine Uebersetzung nicht aendern.
 add_action("customize_register", function ($manager): void {
     if (!$manager instanceof WP_Customize_Manager || !current_user_can("customize")) {
         return;
@@ -41,7 +43,7 @@ add_action("customize_register", function ($manager): void {
         $key = $setting->type === "theme_mod" ? (string) $data["base"] : ($keys ? (string) $keys[0] : "_");
         $section = $manager->get_section($control->section);
         $label = trim(wp_strip_all_tags((string) $control->label)) ?: $key;
-        $fields[$option][$key] = [($section && $section->title !== "" ? wp_strip_all_tags($section->title) . ": " : "") . $label, $control->type];
+        $fields[$option][$key] = [($section && $section->title !== "" ? wp_strip_all_tags($section->title) . ": " : "") . $label, $control->type, (string) ($setting->capability ?: "edit_theme_options")];
     }
     if ($fields && $fields !== get_option(DJS_ML_CUSTOMIZER_FIELDS)) {
         update_option(DJS_ML_CUSTOMIZER_FIELDS, $fields, false);
@@ -73,7 +75,16 @@ function djs_ml_learn_customizer_fields(): void {
 
 function djs_ml_customizer_fields(): array {
     $fields = get_option(DJS_ML_CUSTOMIZER_FIELDS, []);
-    return is_array($fields) ? $fields : [];
+    $fields = is_array($fields) ? $fields : [];
+    // Bis 0.9.12 ohne Berechtigung festgehalten: bis zum naechsten Anmelden nur fuer Nutzer mit unfiltered_html.
+    foreach ($fields as $option => $list) {
+        foreach (is_array($list) ? $list : [] as $key => $field) {
+            if (is_array($field) && !isset($field[2])) {
+                $fields[$option][$key][2] = "unfiltered_html";
+            }
+        }
+    }
+    return $fields;
 }
 
 // Ist der Wert eines Textfelds Sprache? Adressen, Zahlen, Kuerzel und Listen von Kennungen sind es nicht.

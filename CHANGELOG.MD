@@ -1,5 +1,29 @@
 ### Versionhistory
 
+#### Version 0.9.13:
+    1. Security: script replacements ("code") changed the scripts of a post for every user who
+       could edit it - editors and site administrators without unfiltered_html could bring their
+       own JavaScript onto the page this way. Only users with unfiltered_html can change them now,
+       on the translation page and on import; others see them read-only, the import counts what it
+       left out ("denied")
+    2. Security: translations of strings in scripts, of values in shortcodes and of fields went
+       onto the page unfiltered. A user without unfiltered_html who changes one that contains a
+       "<" now passes it through the HTML filter of posts. A translation in a script also escapes
+       backtick, "${" and "<!--", so it can no longer start an expression in a template literal
+    3. Security: texts from the settings ignored the capability of their Customizer setting - a
+       site administrator could translate the analytics code of the theme (needs unfiltered_html)
+       and so put JavaScript on every page of the language. Fields keep their capability now; the
+       page, saving, export and import respect it. Fields learned before this version need
+       unfiltered_html until the plugin asks the Customizer again (opening the page does)
+    4. Translating needs the right to publish posts of the type: a contributor's translation went
+       online unseen as soon as someone published the post
+    5. Fixed: the language subdomain was not recognised with the default port in the host header
+       (en.example.org:443) - the drop-in already ignored it
+    6. tests/units.php only runs on the command line (it could be called over HTTP);
+       dropin/sunrise.php and the loader it installs stop when called directly. bin/ sets
+       DJS_ML_CLI and keeps all rights
+    7. New: includes/access.php (who may change what), djs_ml_host_matches()
+
 #### Version 0.9.12:
     1. Script replacements whose source code no longer stands in any script of the content had
        no effect without anyone noticing - for example after a script was changed in the main

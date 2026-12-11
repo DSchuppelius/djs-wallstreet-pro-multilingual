@@ -373,6 +373,14 @@ msgid "The script replacements are not valid JSON and were not saved."
 msgstr ""
 
 #: includes/admin/translate.php
+msgid "The script replacements were not changed: only users who may use unfiltered HTML can change them."
+msgstr ""
+
+#: includes/admin/translate.php
+msgid "Only users who may use unfiltered HTML can change script replacements."
+msgstr ""
+
+#: includes/admin/translate.php
 msgid "For this content type a translation goes online only when it has a title and every text of the content is translated."
 msgstr ""
 
@@ -494,6 +502,10 @@ msgstr ""
 
 #: includes/admin/translate.php
 msgid "Skipped because the numbered marks do not match the source: %d."
+msgstr ""
+
+#: includes/admin/translate.php
+msgid "Not taken over because your role may not change them (script replacements, texts of fields that need unfiltered HTML): %d."
 msgstr ""
 
 #: includes/admin/translate.php

@@ -11,6 +11,8 @@ if ($argc < 4) {
 }
 $_SERVER["HTTP_HOST"] = $argv[4] ?? ($_SERVER["HTTP_HOST"] ?? "localhost");
 $_SERVER["REQUEST_URI"] = "/";
+// Mit den Rechten dessen, der den Server bedient (includes/access.php)
+define("DJS_ML_CLI", true);
 require rtrim($argv[1], "/") . "/wp-load.php";
 
 $lang = $argv[2];
@@ -27,6 +29,9 @@ $result = djs_ml_import($lang, $data);
 printf("%d Tools mit %d Texten, %d Bereiche, %d Texte aus den Einstellungen eingelesen.\n", $result["tools"], $result["strings"], $result["areas"], $result["texts"]);
 if ($result["broken"]) {
     printf("%d Texte uebersprungen: Die nummerierten Marken passen nicht zur Quelle.\n", $result["broken"]);
+}
+if ($result["denied"]) {
+    printf("%d Eintraege nicht uebernommen: fehlende Berechtigung.\n", $result["denied"]);
 }
 if ($result["missing"]) {
     echo "Nicht gefunden: " . implode(", ", $result["missing"]) . "\n";

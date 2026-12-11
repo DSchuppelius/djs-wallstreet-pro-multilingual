@@ -69,6 +69,24 @@ function djs_ml_option_texts(?array $add = null): array {
     return $registered;
 }
 
+// Die Felder einer Gruppe, deren Uebersetzung der angemeldete Nutzer aendern darf (djs_ml_may_edit_field).
+function djs_ml_option_group_fields(array $group): array {
+    return array_filter((array) call_user_func($group["fields"]), static fn($field) => djs_ml_may_edit_field((array) $field));
+}
+
+// Das angemeldete Feld $key der Option $option: [beschriftung, art, berechtigung] oder null.
+function djs_ml_option_field(string $option, string $key): ?array {
+    foreach (djs_ml_option_texts() as $group) {
+        if ($group["option"] === $option) {
+            $fields = (array) call_user_func($group["fields"]);
+            if (isset($fields[$key])) {
+                return (array) $fields[$key];
+            }
+        }
+    }
+    return null;
+}
+
 function djs_ml_option_translations(string $lang, ?string $option = null): array {
     $all = get_option("djs_ml_texts_" . $lang, []);
     $all = djs_ml_unpack(is_array($all) ? $all : []);
@@ -92,11 +110,20 @@ function djs_ml_option_translated($value, string $option) {
     return $value;
 }
 
+// Speichert die Uebersetzungen aller angemeldeten Felder. Felder, die der Nutzer nicht aendern darf,
+// bleiben, wie sie gespeichert sind - was $texts fuer sie traegt, zaehlt nicht.
 function djs_ml_save_option_translations(string $lang, array $texts): void {
+    $old = djs_ml_option_translations($lang);
     $clean = [];
     foreach (djs_ml_option_texts() as $group) {
         $option = $group["option"];
         foreach ((array) call_user_func($group["fields"]) as $key => $field) {
+            if (!djs_ml_may_edit_field((array) $field)) {
+                if (is_string($old[$option][$key] ?? null) && $old[$option][$key] !== "") {
+                    $clean[$option][$key] = $old[$option][$key];
+                }
+                continue;
+            }
             $text = trim((string) ($texts[$option][$key] ?? ""));
             $text = ($field[1] ?? "text") === "textarea" ? wp_kses_post($text) : sanitize_text_field($text);
             if ($text !== "") {

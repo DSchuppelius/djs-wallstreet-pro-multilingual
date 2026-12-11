@@ -107,6 +107,17 @@ function djs_ml_mode(): string {
     return defined("DJS_ML_MODE") ? (DJS_ML_MODE === "subdomain" ? "subdomain" : "directory") : djs_ml_settings()["mode"];
 }
 
+// Gehoert die aufgerufene Domain $request (Host-Kopf, ggf. mit Port) zur Domain $host einer Sprache?
+// Gross- und Kleinschreibung zaehlen nicht, der Standard-Port (:80, :443) auch nicht - wie im Drop-in und
+// bei Caches, die die Domain ohne Port fuehren. $port: eigener Port der Website, sonst null.
+function djs_ml_host_matches(string $request, string $host, ?int $port = null): bool {
+    $request = strtolower(trim($request));
+    if (!$port) {
+        $request = (string) preg_replace('~:(80|443)$~', "", $request);
+    }
+    return $host !== "" && $request === strtolower($host) . ($port ? ":" . $port : "");
+}
+
 // Inhaltstypen, die diese Seite uebersetzt (nur solche, die es gibt). Erst ab "init" vollstaendig.
 function djs_ml_post_types(): array {
     return array_values(array_filter((array) apply_filters("djs_ml_post_types", djs_ml_settings()["types"]), "post_type_exists"));
