@@ -421,9 +421,19 @@ function djs_ml_translate_page_tool(WP_Post $post, string $lang): void {
     }
     echo '</div></div>';
 
-    printf('<details class="djs-ml-box"%s><summary>%s</summary><div class="djs-ml-box__body"><p class="description">%s</p><textarea name="code" rows="6" class="large-text code" spellcheck="false">%s</textarea></div></details>',
-        $tr["code"] || !empty($_GET["code_error"]) ? " open" : "", esc_html__("Script replacements", DJS_ML_PLUGIN),
+    // Ersetzungen, die nichts mehr treffen (das Script wurde geaendert)
+    $unused = DJS_ML_Translator::unused_code((string) $post->post_content, (array) $tr["code"]);
+    $unused_note = "";
+    if ($unused) {
+        $unused_note = '<div class="notice notice-warning inline"><p>' . esc_html__("These replacements find their source code in no script of the content and have no effect - the script has probably been changed. Adapt or remove them:", DJS_ML_PLUGIN) . '</p><ul class="djs-ml-unused">'
+            . implode("", array_map(static fn($source) => "<li><code>" . esc_html($source) . "</code></li>", $unused)) . '</ul></div>';
+    }
+    printf('<details class="djs-ml-box"%s><summary>%s</summary><div class="djs-ml-box__body"><p class="description">%s</p>%s<textarea name="code" rows="6" class="large-text code" spellcheck="false">%s</textarea></div></details>',
+        $tr["code"] || !empty($_GET["code_error"]) ? " open" : "",
+        /* translators: %d: number of script replacements */
+        $unused ? esc_html(sprintf(__("Script replacements (%d without effect)", DJS_ML_PLUGIN), count($unused))) : esc_html__("Script replacements", DJS_ML_PLUGIN),
         esc_html__('For the rare places where a script does not hold a visible text as a plain string: a pattern over labels or an ending appended in code. JSON object {"source code": "replacement"}, applied to the scripts before the dictionary.', DJS_ML_PLUGIN),
+        $unused_note,
         esc_textarea($tr["code"] ? (string) wp_json_encode($tr["code"], JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) : ""));
 
     echo '<div class="djs-ml-savebar">';

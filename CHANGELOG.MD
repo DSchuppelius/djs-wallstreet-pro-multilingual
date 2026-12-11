@@ -1,5 +1,15 @@
 ### Versionhistory
 
+#### Version 0.9.12:
+    1. Script replacements whose source code no longer stands in any script of the content had
+       no effect without anyone noticing - for example after a script was changed in the main
+       language, or after the scripts of a tool were moved to djs-number.js. The translation
+       page now names them in the box "Script replacements", and the export lists them per post
+       as "code_unused" (also with "open texts only")
+    2. Documented: an empty replacement in the "code" of an import file removes a script
+       replacement; the others are kept
+    3. New: DJS_ML_Translator::unused_code()
+
 #### Version 0.9.11:
     1. Fixed: the hint "match" missed longer texts that hold the text in other case - scripts
        often compare after toLowerCase() ("zurücksetzen" in a button labelled "Zurücksetzen").

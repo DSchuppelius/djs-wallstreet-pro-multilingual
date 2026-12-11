@@ -509,6 +509,33 @@ final class DJS_ML_Translator {
         return $hints;
     }
 
+    // Sonderersetzungen ($code wie bei translate()), deren Quellcode in keinem Script der Seite steht.
+    // Sie bewirken nichts mehr, meist weil das Script in der Hauptsprache geaendert wurde - was sie
+    // anpassen sollten, zeigt die Seite dann wieder wie in der Hauptsprache.
+    public static function unused_code(string $html, array $code): array {
+        $scripts = [];
+        foreach ($code ? self::segments($html) : [] as $seg) {
+            if ($seg[0] === "script" && self::is_js($seg[1])) {
+                $scripts[] = $seg[2];
+            }
+        }
+        $unused = [];
+        foreach (array_keys($code) as $source) {
+            $source = (string) $source;
+            $found = false;
+            foreach ($source !== "" ? $scripts : [] as $js) {
+                if (strpos($js, $source) !== false) {
+                    $found = true;
+                    break;
+                }
+            }
+            if (!$found) {
+                $unused[] = $source;
+            }
+        }
+        return $unused;
+    }
+
     // Eine Fundstelle mit etwas Umgebung, auf einer Zeile
     private static function snippet(string $all, int $at, int $length): string {
         $start = max(0, $at - 30);

@@ -465,6 +465,14 @@ msgid "Script replacements"
 msgstr ""
 
 #: includes/admin/translate.php
+msgid "Script replacements (%d without effect)"
+msgstr ""
+
+#: includes/admin/translate.php
+msgid "These replacements find their source code in no script of the content and have no effect - the script has probably been changed. Adapt or remove them:"
+msgstr ""
+
+#: includes/admin/translate.php
 msgid "For the rare places where a script does not hold a visible text as a plain string: a pattern over labels or an ending appended in code. JSON object {\"source code\": \"replacement\"}, applied to the scripts before the dictionary."
 msgstr ""
 
