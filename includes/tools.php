@@ -55,6 +55,11 @@ add_filter("djs_ml_language_home", function ($url, $lang) {
     return $url;
 }, 10, 2);
 
+// Web-App (Post-Types-Plugin ab 1.25.0): Manifest und Ersatzseite ohne Netz in der Sprache der
+// Adresse - Name, Startseite (die Toolbox der Sprache) und Texte. Der Service Worker bleibt an der
+// Wurzel und gilt fuer alle Sprachen im Verzeichnis; eine Sprach-Subdomain bekommt ihren eigenen.
+add_filter("djs_app_language_base", static fn($base) => djs_ml_is_default() ? $base : djs_ml_base(djs_ml_current()) . "/");
+
 // Angaben eines Tools auf der Uebersetzungsseite: Kurztext aus der Zusammenfassung, dazu Menuetitel und Suchbegriffe.
 add_filter("djs_ml_post_fields", function (array $fields, $post): array {
     if (!$post instanceof WP_Post || $post->post_type !== djs_ml_tool_type()) {
