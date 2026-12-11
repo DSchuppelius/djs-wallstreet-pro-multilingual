@@ -149,6 +149,8 @@ function djs_ml_import_translation(int $post_id, string $lang, array $data): voi
             $data[$key] = $have[$key];
         }
     }
+    // Sonderersetzungen der Datei ergaenzen die vorhandenen. Ein leerer Ersatz verdeckt den vorhandenen
+    // und faellt beim Speichern weg - so nimmt eine Datei eine Ersetzung heraus.
     $data["code"] = (array) ($data["code"] ?? []) + (array) $have["code"];
     djs_ml_save_translation($post_id, $lang, $data);
 }

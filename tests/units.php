@@ -107,5 +107,17 @@ check("bleibt: Vorlage mit Ausdruck", $hint('<script>var a=`${n} Jahre`;if(u==="
 check("Kommentar zaehlt nicht als Code", $hint("<script>// Jahre zaehlen\nif(u===\"Jahre\"){x=1;}/* Jahre */</script>", "Jahre")["hint"], "free");
 check("Kommentare bleiben beim Uebersetzen", DJS_ML_Translator::translate("<script>// Jahre\nif(u===\"Jahre\"){x=1;}</script>", ["Jahre" => "years"]), "<script>// Jahre\nif(u===\"years\"){x=1;}</script>");
 
+// ---------- Sonderersetzungen ohne Treffer ----------
+
+$page = '<p>quo+=","</p><script>if(!komma){quo+=djsNumber.decimal;}var r=/^(Steigung$|Neigung)/;</script><script type="application/json">{"a":"/^krank/"}</script><script>var f=/^urlaub/;</script>';
+check("ohne Treffer: nur, was in keinem Script steht", DJS_ML_Translator::unused_code($page, [
+    '/^(Steigung$|Neigung)/' => '/^(Rise$|Slope)/',
+    '/^urlaub/' => '/^(?:urlaub|vacation)/',
+    'quo+=","' => 'quo+="."',
+    '/^krank/' => '/^(?:krank|sick)/',
+]), ['quo+=","', '/^krank/']);
+check("ohne Treffer: keine Ersetzungen", DJS_ML_Translator::unused_code($page, []), []);
+check("ohne Treffer: Seite ohne Script", DJS_ML_Translator::unused_code("<p>Text</p>", ["a" => "b"]), ["a"]);
+
 echo "$count Pruefungen, $fails Fehler\n";
 exit($fails ? 1 : 0);

@@ -22,11 +22,14 @@ defined('ABSPATH') or die('Hm, Are you ok?');
 //                              "strings": { quelltext: { "tr": "", "where": [], "check": bool, "context": "", "manual": bool } } } }
 //             Eintraege mit "check" (das Script vergleicht sie) tragen dazu "hint" ("keep" | "match" | "free")
 //             und "related" (Stellen bzw. Texte, siehe DJS_ML_Translator::check_hints)
+//             "code_unused" (nur wenn es welche gibt): Quellcode von Sonderersetzungen, der in keinem Script
+//             mehr steht - anpassen oder herausnehmen
 // Eingabe (die Ausgabe laesst sich ausgefuellt wieder einlesen, die kurze Form ebenso):
 //   "@texts"  { option: { feld: text } }  oder wie ausgegeben
 //   "@terms"  { taxonomie: { kurzadresse: { "name", "desc" } } }  oder wie ausgegeben ("@areas": Bereiche der Toolbox)
 //   je Beitrag { schluessel: { title, slug, menu_title, text, keywords, "strings": { quelltext: uebersetzung }, "code": {} } }
 //             oder wie ausgegeben ("tr" traegt die Angaben, "strings" die Eintraege mit "tr")
+//             "code" ergaenzt die vorhandenen Sonderersetzungen; ein leerer Ersatz ("quellcode": "") nimmt eine heraus.
 // Von Hand gepflegte Eintraege und Angaben bleiben; Texte aus Einstellungen und Namen von Bereichen
 // werden nur gefuellt, wo noch nichts steht.
 
@@ -89,7 +92,8 @@ function djs_ml_export(string $lang, bool $open_only = false, string $slug = "")
                 $strings[$source] += $hints[$source];
             }
         }
-        if ($open_only && !$strings && $raw["title"] !== "") {
+        $unused = DJS_ML_Translator::unused_code((string) $post->post_content, (array) $raw["code"]);
+        if ($open_only && !$strings && !$unused && $raw["title"] !== "") {
             continue;
         }
         $fields = djs_ml_exchange_fields($post);
@@ -100,6 +104,9 @@ function djs_ml_export(string $lang, bool $open_only = false, string $slug = "")
             "tr" => array_intersect_key($raw, $fields) + ["code" => (object) $raw["code"]],
             "strings" => (object) $strings,
         ];
+        if ($unused) {
+            $out[$key]["code_unused"] = $unused;
+        }
     }
     return $out;
 }

@@ -2,10 +2,10 @@
 
 Multilingual support for sites running the DJS-Wallstreet-Pro theme and its plugins.
 
-**Status: early version (0.9.11).** Tested on a local single site and a local multisite network, not yet used in production.
+**Status: early version (0.9.12).** Tested on a local single site and a local multisite network, not yet used in production.
 
 -   **Contributors:** DSchuppelius
--   **Version:** 0.9.11
+-   **Version:** 0.9.12
 -   **Requires Plugins:** djs-wallstreet-pro-core; for the tools DJS-Wallstreet-Pro Post-Types 1.23.0 or newer
 -   **License:** GNU General Public License v3 or later
 -   **License URI:** http://www.gnu.org/licenses/gpl.html
@@ -65,7 +65,7 @@ A sentence with formatting or a link inside is one entry. The elements appear as
 
 The translation may reorder the marks but has to contain each of them once. An entry that does not is ignored and marked in the backend; the entries of the single parts apply instead. Text only counts as a sentence when words stand outside the formatting - two buttons or two columns side by side stay separate entries.
 
-Script replacements are for the few places where a script does not hold visible text as a plain string: a regular expression over labels (`/^(Steigung|Neigung)/`) or an ending appended in code (`"Podest" + "e"`).
+Script replacements are for the few places where a script does not hold visible text as a plain string: a regular expression over labels (`/^(Steigung|Neigung)/`) or an ending appended in code (`"Podest" + "e"`). A replacement whose source code no longer stands in any script has no effect - usually because the script was changed in the main language. The translation page names such replacements in its box *Script replacements*, the export lists them per post as `code_unused`.
 
 The flag `_djs_ml_on_<language>` (post meta) marks posts with a valid translation, `_djs_ml_slug_<language>` holds the translated address - both for queries.
 
@@ -106,7 +106,7 @@ Such a text also carries `hint` and `related`. The plugin translates a text wher
 
 The translation page in the backend shows the same hint on the warning sign of such a text (red, amber, blue).
 
-On import, entries edited by hand are kept, entries the file does not name stay as they are, and translations whose numbered marks do not match the source are skipped. Names of terms and texts from the settings are only filled where nothing is set yet. The format is described in `includes/exchange.php`.
+On import, entries edited by hand are kept, entries the file does not name stay as they are, and translations whose numbered marks do not match the source are skipped. Script replacements (`code`) of the file are added to the existing ones; an empty replacement (`"source code": ""`) removes one - for example those the export lists as `code_unused`. Names of terms and texts from the settings are only filled where nothing is set yet. The format is described in `includes/exchange.php`.
 
 ## Command line
 
@@ -115,7 +115,7 @@ On import, entries edited by hand are kept, entries the file does not name stay 
 
 ## Tests
 
-`php tests/units.php` checks the parts that run without WordPress (what counts as text, the hints on texts a script compares, the data of Slider Revolution); it exits with 1 if a check fails. Everything else is tested in a local single site and multisite network.
+`php tests/units.php` checks the parts that run without WordPress (what counts as text, the hints on texts a script compares, script replacements without effect, the data of Slider Revolution); it exits with 1 if a check fails. Everything else is tested in a local single site and multisite network.
 
 ## For developers
 

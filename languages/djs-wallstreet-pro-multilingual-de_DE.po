@@ -467,6 +467,14 @@ msgid "Script replacements"
 msgstr "Script-Ersetzungen"
 
 #: includes/admin/translate.php
+msgid "Script replacements (%d without effect)"
+msgstr "Script-Ersetzungen (%d ohne Wirkung)"
+
+#: includes/admin/translate.php
+msgid "These replacements find their source code in no script of the content and have no effect - the script has probably been changed. Adapt or remove them:"
+msgstr "Diese Ersetzungen finden ihren Quellcode in keinem Script des Inhalts und bewirken nichts – vermutlich wurde das Script geändert. Passe sie an oder nimm sie heraus:"
+
+#: includes/admin/translate.php
 msgid "For the rare places where a script does not hold a visible text as a plain string: a pattern over labels or an ending appended in code. JSON object {\"source code\": \"replacement\"}, applied to the scripts before the dictionary."
 msgstr "Für die seltenen Stellen, an denen ein Script sichtbaren Text nicht als einfache Zeichenkette führt: ein Muster über Beschriftungen oder eine im Code angehängte Endung. JSON-Objekt {\"Quellcode\": \"Ersatz\"}, angewandt auf die Scripts vor dem Wörterbuch."
 
