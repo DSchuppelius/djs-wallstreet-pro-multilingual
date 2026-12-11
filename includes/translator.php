@@ -204,8 +204,9 @@ final class DJS_ML_Translator {
 
     // ---------- Zerlegung JavaScript ----------
 
-    // Liste aus ["code", roh] | ["str", anfuehrungszeichen, inhalt roh]
-    public static function js_tokens(string $js): array {
+    // Liste aus ["code", roh] | ["str", anfuehrungszeichen, inhalt roh]. Ohne $comments fehlen die
+    // Kommentare im Code (ein Blockkommentar wird zu einem Leerzeichen) - zum Suchen, nicht zum Ausgeben.
+    public static function js_tokens(string $js, bool $comments = true): array {
         $tokens = [];
         $n = strlen($js);
         $i = 0;
@@ -218,14 +219,14 @@ final class DJS_ML_Translator {
                 if ($next === "/") {
                     $e = strpos($js, "\n", $i);
                     $e = $e === false ? $n : $e;
-                    $code .= substr($js, $i, $e - $i);
+                    $code .= $comments ? substr($js, $i, $e - $i) : "";
                     $i = $e;
                     continue;
                 }
                 if ($next === "*") {
                     $e = strpos($js, "*/", $i + 2);
                     $e = $e === false ? $n : $e + 2;
-                    $code .= substr($js, $i, $e - $i);
+                    $code .= $comments ? substr($js, $i, $e - $i) : " ";
                     $i = $e;
                     continue;
                 }
@@ -427,6 +428,94 @@ final class DJS_ML_Translator {
             }
         }
         return $found;
+    }
+
+    // Hinweise zu den Eintraegen, die ein Script vergleicht oder als Schluessel nutzt ("check" aus
+    // candidates): [text => ["hint" => ..., "related" => [...]]]. Die Uebersetzung erreicht einen Text
+    // ueberall, wo er als Zeichenkette im Script oder als Text der Seite steht - auch an technischen
+    // Stellen (classList.add("...")), aber nicht im Code selbst (Namen, regulaere Ausdruecke), in
+    // Attributen wie value oder data-*, in Vorlagen mit ${...} und in Daten (JSON). Darauf beruht er:
+    //   "keep"  steht auch dort oder an einer technischen Stelle: bleibt in der Hauptsprache, solange
+    //           das Tool nicht angepasst ist ("related": die Stellen)
+    //   "match" steht in laengeren Texten der Seite, die das Script zerlegen kann: Die Uebersetzung muss
+    //           dort genauso vorkommen ("related": die Texte)
+    //   "free"  nur als ganze Zeichenkette: frei zu uebersetzen
+    // Ein Wort im Code kann zufaellig gleich lauten (Math.min) - die Stelle steht deshalb dabei.
+    public static function check_hints(string $html, array $candidates): array {
+        $checks = array_keys(array_filter($candidates, static fn($info) => !empty($info["check"])));
+        if (!$checks) {
+            return [];
+        }
+        // Wo die Uebersetzung nicht hinkommt (oder Technik trifft), je Art in einem Stueck
+        $unreached = ["code" => [], "attribute" => [], "template" => [], "data" => [], "technical" => []];
+        $other_attributes = static function (string $tag) use (&$unreached): void {
+            if (preg_match_all('~\s([a-zA-Z_:][-\w:.]*)\s*=\s*(["\'])(.*?)\2~s', $tag, $m, PREG_SET_ORDER)) {
+                foreach ($m as $x) {
+                    if (!in_array(strtolower($x[1]), self::ATTRIBUTES, true)) {
+                        $unreached["attribute"][] = $x[1] . '="' . html_entity_decode($x[3], ENT_QUOTES | ENT_HTML5, "UTF-8") . '"';
+                    }
+                }
+            }
+        };
+        foreach (self::units(self::segments($html)) as $seg) {
+            if ($seg[0] === "phrase") {
+                foreach ($seg[4] as $pair) {
+                    $other_attributes($pair[0]);
+                }
+            } elseif ($seg[0] === "tag") {
+                $other_attributes($seg[1]);
+            } elseif ($seg[0] === "script" && self::is_js($seg[1])) {
+                $tokens = self::js_tokens($seg[2], false);
+                foreach ($tokens as $k => $tok) {
+                    if ($tok[0] === "code") {
+                        $unreached["code"][] = $tok[1];
+                        continue;
+                    }
+                    if ($tok[1] === "`" && strpos($tok[2], '${') !== false) {
+                        $unreached["template"][] = $tok[1] . $tok[2] . $tok[1];
+                        continue;
+                    }
+                    $before = $k > 0 && $tokens[$k - 1][0] === "code" ? $tokens[$k - 1][1] : "";
+                    $after = isset($tokens[$k + 1]) && $tokens[$k + 1][0] === "code" ? $tokens[$k + 1][1] : "";
+                    $text = self::js_unescape($tok[2]);
+                    if (self::js_role($text, $before, $after) === "") {
+                        $unreached["technical"][] = substr($before, -30) . $tok[1] . $text . $tok[1] . substr($after, 0, 10);
+                    }
+                }
+            } elseif ($seg[0] === "script") {
+                $unreached["data"][] = $seg[2];
+            }
+        }
+        $unreached = array_map(static fn(array $list) => implode("\n", $list), $unreached);
+        $texts = array_map("strval", array_keys($candidates));
+        $hints = [];
+        foreach ($checks as $text) {
+            $text = (string) $text;
+            $word = trim($text);
+            $pattern = '~(?<![\p{L}\p{N}_$])' . preg_quote($word, "~") . '(?![\p{L}\p{N}_$])~u';
+            $keep = [];
+            foreach ($unreached as $kind => $all) {
+                if ($all !== "" && preg_match_all($pattern, $all, $m, PREG_OFFSET_CAPTURE) && $m[0]) {
+                    foreach (array_slice($m[0], 0, 3) as $hit) {
+                        $keep[] = $kind . ": " . self::snippet($all, $hit[1], strlen($word));
+                    }
+                }
+            }
+            $parts = $keep ? [] : array_values(array_filter($texts, static fn($other) => trim($other) !== $word && preg_match($pattern, $other)));
+            $hints[$text] = ["hint" => $keep ? "keep" : ($parts ? "match" : "free"), "related" => array_slice(array_values(array_unique($keep ?: $parts)), 0, 5)];
+        }
+        return $hints;
+    }
+
+    // Eine Fundstelle mit etwas Umgebung, auf einer Zeile
+    private static function snippet(string $all, int $at, int $length): string {
+        $start = max(0, $at - 30);
+        $line_start = strrpos(substr($all, 0, $at), "\n");
+        $start = $line_start !== false && $line_start + 1 > $start ? $line_start + 1 : $start;
+        $end = strpos($all, "\n", $at + $length);
+        $end = min($end === false ? strlen($all) : $end, $at + $length + 30);
+        $piece = mb_convert_encoding(substr($all, $start, $end - $start), "UTF-8", "UTF-8");
+        return trim((string) preg_replace('~\s+~u', " ", $piece));
     }
 
     private static function attributes(string $tag): array {

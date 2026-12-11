@@ -91,5 +91,20 @@ check("v6: Text einer Ebene", $out["slides"][0]["layers"][0]["text"], "ERLEBE");
 check("v6: feste Folie", $out["static_slide"]["layers"][0]["text"], "KONTAKT");
 check("v6: leere Daten", djs_ml_slider_walk([], $up), []);
 
+// ---------- Hinweise zu Texten, die ein Script vergleicht ----------
+
+$hint = static function (string $html, string $text): array {
+    return DJS_ML_Translator::check_hints($html, DJS_ML_Translator::candidates($html))[$text] ?? ["hint" => "(kein check)", "related" => []];
+};
+check("frei: nur als ganze Zeichenkette", $hint('<script>var a="Jahre";if(u==="Jahre"){x=1;}</script><p>Laufzeit in Jahren</p>', "Jahre"), ["hint" => "free", "related" => []]);
+check("passend: steht in einem laengeren Text", $hint('<p>Laufzeit in Jahre</p><script>if(w[1]==="Jahre"){x=1;}</script>', "Jahre"), ["hint" => "match", "related" => ["Laufzeit in Jahre"]]);
+check("passend: Leerraum aussen zaehlt nicht", $hint('<script>var s=n+" Jahre";if(u==="Jahre"){x=1;}</script>', "Jahre")["hint"], "free");
+check("bleibt: regulaerer Ausdruck", $hint('<script>if(s==="Pfosten"){x=1;}var r=/^(Pfosten|Sparren)/;</script>', "Pfosten"), ["hint" => "keep", "related" => ["code: ){x=1;}var r=/^(Pfosten|Sparren)/;"]]);
+check("bleibt: Wert eines Attributs", $hint('<select><option value="Jahre">Jahre</option></select><script>if(v==="Jahre"){x=1;}</script>', "Jahre"), ["hint" => "keep", "related" => ['attribute: value="Jahre"']]);
+check("bleibt: technische Stelle", $hint('<script>el.classList.add("aktiv");if(s==="aktiv"){x=1;}</script>', "aktiv")["hint"], "keep");
+check("bleibt: Vorlage mit Ausdruck", $hint('<script>var a=`${n} Jahre`;if(u==="Jahre"){x=1;}</script>', "Jahre")["related"], ['template: `${n} Jahre`']);
+check("Kommentar zaehlt nicht als Code", $hint("<script>// Jahre zaehlen\nif(u===\"Jahre\"){x=1;}/* Jahre */</script>", "Jahre")["hint"], "free");
+check("Kommentare bleiben beim Uebersetzen", DJS_ML_Translator::translate("<script>// Jahre\nif(u===\"Jahre\"){x=1;}</script>", ["Jahre" => "years"]), "<script>// Jahre\nif(u===\"years\"){x=1;}</script>");
+
 echo "$count Pruefungen, $fails Fehler\n";
 exit($fails ? 1 : 0);

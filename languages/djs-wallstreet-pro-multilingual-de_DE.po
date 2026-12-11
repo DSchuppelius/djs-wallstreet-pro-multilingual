@@ -423,6 +423,18 @@ msgid "image"
 msgstr "Bild"
 
 #: includes/admin/translate.php
+msgid "The script also uses this text where the translation does not reach (code, an attribute, a template, data) or in a technical place. Leave it in the main language, or adapt these places with a script replacement:"
+msgstr "Das Script nutzt diesen Text auch dort, wo die Übersetzung nicht hinkommt (Code, ein Attribut, eine Vorlage, Daten), oder an einer technischen Stelle. Lass ihn in der Hauptsprache oder passe diese Stellen mit einer Ersetzung im Script an:"
+
+#: includes/admin/translate.php
+msgid "The script compares this text and may take it from longer texts. Its translation has to appear in their translation the same way:"
+msgstr "Das Script vergleicht diesen Text und kann ihn aus längeren Texten nehmen. Seine Übersetzung muss in deren Übersetzung genauso vorkommen:"
+
+#: includes/admin/translate.php
+msgid "The script compares this text, but only as a whole string, which is translated everywhere alike. It can be translated; check the tool afterwards."
+msgstr "Das Script vergleicht diesen Text, aber nur als ganze Zeichenkette, die überall gleich übersetzt wird. Er kann übersetzt werden; prüfe das Tool danach."
+
+#: includes/admin/translate.php
 msgid "The script compares this text or uses it as a key. Check the tool after translating it."
 msgstr "Das Script vergleicht diesen Text oder nutzt ihn als Schlüssel. Prüfe das Tool nach dem Übersetzen."
 

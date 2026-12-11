@@ -1,5 +1,14 @@
 ### Versionhistory
 
+#### Version 0.9.10:
+    1. Texts a script compares or uses as a key (check) now carry a hint in the export and on
+       the translation page: "keep" when the text also stands where the translation does not
+       reach (code, regular expressions, attributes such as value or data-*, templates with
+       ${...}, data) or in a technical place, "match" when it stands inside longer texts of the
+       page whose translation has to contain it the same way, "free" otherwise. "related" in
+       the export names the places or texts; the backend shows them on the warning sign
+    2. New: DJS_ML_Translator::check_hints(); js_tokens() can leave out comments
+
 #### Version 0.9.9:
     1. Fixed: Open Graph (plugin "og") gave translated pages the description of the main
        language (og:description, twitter:description, itemprop="description"), because it reads

@@ -20,6 +20,8 @@ defined('ABSPATH') or die('Hm, Are you ok?');
 //   "@terms"  Begriffe                 { taxonomie: { kurzadresse: { "source": { "name", "desc" }, "tr": { "name", "desc" } } } }
 //   je Beitrag { schluessel (Tool: kurzadresse, sonst "typ/pfad"): { "id", "source": { title, menu_title, text, keywords }, "tr": { title, slug, ... },
 //                              "strings": { quelltext: { "tr": "", "where": [], "check": bool, "context": "", "manual": bool } } } }
+//             Eintraege mit "check" (das Script vergleicht sie) tragen dazu "hint" ("keep" | "match" | "free")
+//             und "related" (Stellen bzw. Texte, siehe DJS_ML_Translator::check_hints)
 // Eingabe (die Ausgabe laesst sich ausgefuellt wieder einlesen, die kurze Form ebenso):
 //   "@texts"  { option: { feld: text } }  oder wie ausgegeben
 //   "@terms"  { taxonomie: { kurzadresse: { "name", "desc" } } }  oder wie ausgegeben ("@areas": Bereiche der Toolbox)
@@ -74,13 +76,18 @@ function djs_ml_export(string $lang, bool $open_only = false, string $slug = "")
         }
         $raw = djs_ml_translation_raw($post->ID, $lang);
         $strings = [];
-        foreach (djs_ml_post_candidates($post) as $source => $info) {
+        $candidates = djs_ml_post_candidates($post);
+        $hints = DJS_ML_Translator::check_hints((string) $post->post_content, $candidates);
+        foreach ($candidates as $source => $info) {
             $source = (string) $source;
             $tr = (string) ($raw["strings"][$source] ?? "");
             if ($open_only && $tr !== "" && DJS_ML_Translator::placeholders_match($source, $tr)) {
                 continue;
             }
             $strings[$source] = ["tr" => $tr, "where" => $info["where"], "check" => $info["check"], "context" => $info["context"], "manual" => !empty($raw["manual"][$source])];
+            if (isset($hints[$source])) {
+                $strings[$source] += $hints[$source];
+            }
         }
         if ($open_only && !$strings && $raw["title"] !== "") {
             continue;
