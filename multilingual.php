@@ -4,7 +4,7 @@ Plugin Name: DJS-Wallstreet-Pro Multilingual
 Plugin URI: https://github.com/DSchuppelius/djs-wallstreet-pro-multilingual
 Update URI: https://github.com/DSchuppelius/djs-wallstreet-pro-multilingual/releases/latest/
 Description: Multilingual support for DJS-Wallstreet-Pro: language in the address (directory or subdomain), one dictionary per tool, hreflang.
-Version: 0.9.12
+Version: 0.9.13
 Author: Daniel Joerg Schuppelius
 Author URI: https://schuppelius.org
 License: GNU General Public License v3 or later
@@ -45,7 +45,7 @@ if (!class_exists('DJS_Wallstreet_Pro_Multilingual') && class_exists('DJS_Base')
         protected function setup_globals() {
             parent::setup_globals();
             /** Versions **********************************************************/
-            $this->version = '0.9.12';
+            $this->version = '0.9.13';
             $this->db_version = 'none';
         }
 
@@ -57,6 +57,7 @@ if (!class_exists('DJS_Wallstreet_Pro_Multilingual') && class_exists('DJS_Base')
         // bevor WordPress die Adresse aufloest. Deshalb laedt das Plugin sofort, nicht erst zu einer Aktion.
         private function includes() {
             require($this->includes_dir . "languages.php");
+            require($this->includes_dir . "access.php");
             require($this->includes_dir . "routing.php");
             require($this->includes_dir . "translator.php");
             require($this->includes_dir . "translations.php");

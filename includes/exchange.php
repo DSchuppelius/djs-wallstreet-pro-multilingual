@@ -32,6 +32,9 @@ defined('ABSPATH') or die('Hm, Are you ok?');
 //             "code" ergaenzt die vorhandenen Sonderersetzungen; ein leerer Ersatz ("quellcode": "") nimmt eine heraus.
 // Von Hand gepflegte Eintraege und Angaben bleiben; Texte aus Einstellungen und Namen von Bereichen
 // werden nur gefuellt, wo noch nichts steht.
+// Rechte (access.php): Ohne unfiltered_html bleiben Sonderersetzungen der Datei und Texte von Feldern, die
+// der Nutzer nicht aendern darf, aussen vor ("denied" im Ergebnis); Uebersetzungen an Stellen, die der
+// Uebersetzer nicht maskiert, laufen durch den HTML-Filter. Die Kommandozeile darf alles.
 
 // $open_only: nur Tools mit offenen Texten und darin nur die offenen Eintraege.
 function djs_ml_export(string $lang, bool $open_only = false, string $slug = ""): array {
@@ -41,7 +44,7 @@ function djs_ml_export(string $lang, bool $open_only = false, string $slug = "")
     foreach (djs_ml_option_texts() as $group) {
         $option = $group["option"];
         $have = djs_ml_option_translations($lang, $option);
-        foreach (array_keys((array) call_user_func($group["fields"])) as $key) {
+        foreach (array_keys(djs_ml_option_group_fields($group)) as $key) {
             $text = djs_ml_option_source($option, (string) $key);
             $tr = (string) ($have[$key] ?? "");
             if ($slug === "" && $text !== "" && !($open_only && $tr !== "")) {
@@ -131,10 +134,12 @@ function djs_ml_exchange_fields(WP_Post $post): array {
     return (array) apply_filters("djs_ml_post_fields", ["title" => ["", $post->post_title, ""], "slug" => ["", $post->post_name, ""], "text" => ["", $post->post_excerpt, ""]], $post);
 }
 
-// Liest eine Datei ein. Ergebnis: ["tools" => n, "strings" => n, "areas" => n, "texts" => n, "missing" => [kurzadressen], "broken" => n]
+// Liest eine Datei ein. Ergebnis: ["tools" => n, "strings" => n, "areas" => n, "texts" => n, "missing" => [kurzadressen], "broken" => n,
+// "denied" => n (Eintraege, die der Nutzer nicht aendern darf)]
 function djs_ml_import(string $lang, array $data): array {
     djs_ml_learn_customizer_fields();
-    $result = ["tools" => 0, "strings" => 0, "areas" => 0, "texts" => 0, "missing" => [], "broken" => 0];
+    $result = ["tools" => 0, "strings" => 0, "areas" => 0, "texts" => 0, "missing" => [], "broken" => 0, "denied" => 0];
+    $trusted = djs_ml_user_trusted();
     $value = static fn($entry): string => trim((string) (is_array($entry) ? ($entry["tr"] ?? "") : $entry));
 
     if (isset($data["@texts"]) && is_array($data["@texts"])) {
@@ -142,6 +147,11 @@ function djs_ml_import(string $lang, array $data): array {
         foreach ($data["@texts"] as $option => $fields) {
             foreach ((array) $fields as $key => $entry) {
                 if ($value($entry) !== "" && ($texts[$option][$key] ?? "") === "") {
+                    $field = djs_ml_option_field((string) $option, (string) $key);
+                    if ($field !== null && !djs_ml_may_edit_field($field)) {
+                        $result["denied"]++;
+                        continue;
+                    }
                     $texts[$option][$key] = $value($entry);
                     $result["texts"]++;
                 }
@@ -194,6 +204,10 @@ function djs_ml_import(string $lang, array $data): array {
         }
         $fields = isset($entry["tr"]) && is_array($entry["tr"]) ? $entry["tr"] : $entry;
         $tr = ["strings" => [], "code" => array_filter((array) ($fields["code"] ?? []), "is_string")];
+        if (!$trusted && $tr["code"]) {
+            $result["denied"] += count($tr["code"]);
+            $tr["code"] = [];
+        }
         foreach (["title", "slug", "menu_title", "text", "keywords"] as $key) {
             $tr[$key] = sanitize_text_field((string) ($fields[$key] ?? ""));
         }
@@ -207,6 +221,9 @@ function djs_ml_import(string $lang, array $data): array {
                 continue;
             }
             $tr["strings"][(string) $source] = $text;
+        }
+        if (!$trusted && $tr["strings"]) {
+            $tr["strings"] = djs_ml_untrusted_strings($tr["strings"], (array) djs_ml_translation_raw($post->ID, $lang)["strings"], djs_ml_post_candidates($post));
         }
         $result["strings"] += count($tr["strings"]);
         // Eintraege, die die Datei nicht nennt, bleiben stehen (Dateien mit nur den offenen Texten).

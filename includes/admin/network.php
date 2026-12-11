@@ -80,6 +80,7 @@ function djs_ml_dropin_loader(): string {
         : var_export($source, true);
     return "<?php\n// DJS-Multilingual (DJS_ML_SUNRISE): laedt das Drop-in des Plugins fuer Sprach-Subdomains.\n"
         . "// Angelegt von Netzwerkverwaltung > Einstellungen > Sprachen.\n"
+        . "defined('ABSPATH') or die('Hm, Are you ok?');\n"
         . "\$djs_ml_sunrise = " . $path . ";\nif (is_file(\$djs_ml_sunrise)) {\n    require \$djs_ml_sunrise;\n}\nunset(\$djs_ml_sunrise);\n";
 }
 

@@ -314,8 +314,11 @@ final class DJS_ML_Translator {
         }, $raw);
     }
 
+    // Text als Inhalt einer Zeichenkette in Anfuehrungszeichen $quote. Backtick und "${" auch in den
+    // anderen Arten: Eine Uebersetzung darf in einer Vorlage (`...`) keinen Ausdruck beginnen. "</" und
+    // "<!--" stehen so im Script, ohne dass der Browser das Script-Element anders liest.
     public static function js_escape(string $text, string $quote): string {
-        return strtr($text, ["\\" => "\\\\", $quote => "\\" . $quote, "\n" => "\\n", "\r" => "\\r", "</" => "<\\/", "\u{2028}" => "\\u2028", "\u{2029}" => "\\u2029"]);
+        return strtr($text, ["\\" => "\\\\", $quote => "\\" . $quote, "`" => "\\`", "\${" => "\\\${", "\n" => "\\n", "\r" => "\\r", "</" => "<\\/", "<!--" => "\\x3C!--", "\u{2028}" => "\\u2028", "\u{2029}" => "\\u2029"]);
     }
 
     private static function has_words(string $text): bool {
