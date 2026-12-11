@@ -2,10 +2,10 @@
 
 Multilingual support for sites running the DJS-Wallstreet-Pro theme and its plugins.
 
-**Status: early version (0.9.9).** Tested on a local single site and a local multisite network, not yet used in production.
+**Status: early version (0.9.10).** Tested on a local single site and a local multisite network, not yet used in production.
 
 -   **Contributors:** DSchuppelius
--   **Version:** 0.9.9
+-   **Version:** 0.9.10
 -   **Requires Plugins:** djs-wallstreet-pro-core; for the tools DJS-Wallstreet-Pro Post-Types 1.23.0 or newer
 -   **License:** GNU General Public License v3 or later
 -   **License URI:** http://www.gnu.org/licenses/gpl.html
@@ -98,6 +98,14 @@ WordPress looks up the site by its domain before plugins are loaded. For `en.exa
 
 *Translations > Export and import* (administrators) writes everything that can be translated on a site into one JSON file - the texts of all published posts of the translated content types with their current translation, the terms and the texts from the settings - and reads a filled file back in. With *open texts only* the file holds just what is still missing. Fill in the fields `tr`; `where`, `check` and `context` tell where a text comes from, and a text with `check: true` is compared or used as a key by its script, so a tool should be tested after translating it.
 
+Such a text also carries `hint` and `related`. The plugin translates a text wherever it stands as a string in the script or as text on the page, but not in the code itself (names, regular expressions), in attributes such as `value` or `data-*`, in templates with `${...}` or in data (JSON):
+
+-   `keep`: the text also stands in one of those places or in a technical one (`classList.add("...")`) - `related` names them. Leave it in the main language, or adapt those places with a script replacement (`code`). A word in the code can be the same by chance (`Math.min`); the place shows it.
+-   `match`: the text also stands inside longer texts of the page, which the script may take apart - `related` names them. Its translation has to appear in their translations the same way.
+-   `free`: the text stands only as a whole string; it can be translated.
+
+The translation page in the backend shows the same hint on the warning sign of such a text (red, amber, blue).
+
 On import, entries edited by hand are kept, entries the file does not name stay as they are, and translations whose numbered marks do not match the source are skipped. Names of terms and texts from the settings are only filled where nothing is set yet. The format is described in `includes/exchange.php`.
 
 ## Command line
@@ -107,7 +115,7 @@ On import, entries edited by hand are kept, entries the file does not name stay 
 
 ## Tests
 
-`php tests/units.php` checks the parts that run without WordPress (what counts as text, the data of Slider Revolution); it exits with 1 if a check fails. Everything else is tested in a local single site and multisite network.
+`php tests/units.php` checks the parts that run without WordPress (what counts as text, the hints on texts a script compares, the data of Slider Revolution); it exits with 1 if a check fails. Everything else is tested in a local single site and multisite network.
 
 ## For developers
 

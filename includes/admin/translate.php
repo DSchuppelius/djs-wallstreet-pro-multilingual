@@ -377,6 +377,14 @@ function djs_ml_translate_page_tool(WP_Post $post, string $lang): void {
             esc_attr($class), djs_ml_source_html($shown), $lines, esc_attr($source), esc_attr($source), esc_textarea($value), $badges);
     };
     $broken = 0;
+    // Texte, die das Script vergleicht: was beim Uebersetzen zu beachten ist (DJS_ML_Translator::check_hints)
+    $hints = DJS_ML_Translator::check_hints((string) $post->post_content, $candidates);
+    $hint_labels = [
+        "keep" => __("The script also uses this text where the translation does not reach (code, an attribute, a template, data) or in a technical place. Leave it in the main language, or adapt these places with a script replacement:", DJS_ML_PLUGIN),
+        "match" => __("The script compares this text and may take it from longer texts. Its translation has to appear in their translation the same way:", DJS_ML_PLUGIN),
+        "free" => __("The script compares this text, but only as a whole string, which is translated everywhere alike. It can be translated; check the tool afterwards.", DJS_ML_PLUGIN),
+        "" => __("The script compares this text or uses it as a key. Check the tool after translating it.", DJS_ML_PLUGIN),
+    ];
     foreach ($candidates as $source => $info) {
         $source = (string) $source;
         $value = (string) ($tr["strings"][$source] ?? "");
@@ -386,7 +394,9 @@ function djs_ml_translate_page_tool(WP_Post $post, string $lang): void {
             $badges .= ' <code>' . esc_html($info["context"]) . '</code>';
         }
         if ($info["check"]) {
-            $badges .= ' <span class="dashicons dashicons-warning" style="color:#b32d2e" title="' . esc_attr__("The script compares this text or uses it as a key. Check the tool after translating it.", DJS_ML_PLUGIN) . '"></span>';
+            $hint = $hints[$source] ?? ["hint" => "", "related" => []];
+            $badges .= ' <span class="dashicons dashicons-warning djs-ml-check is-' . esc_attr($hint["hint"] ?: "unknown") . '" title="'
+                . esc_attr(implode("\n", array_merge([$hint_labels[$hint["hint"]] ?? $hint_labels[""]], $hint["related"]))) . '"></span>';
         }
         if ($value !== "" && !DJS_ML_Translator::placeholders_match($source, $value)) {
             $badges .= ' <span class="djs-ml-badge is-error" title="' . esc_attr__("The numbered marks do not match the source - this translation is not used.", DJS_ML_PLUGIN) . '">' . esc_html__("marks", DJS_ML_PLUGIN) . '</span>';
