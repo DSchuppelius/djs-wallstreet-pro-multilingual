@@ -1,5 +1,12 @@
 ### Versionhistory
 
+#### Version 0.10.1:
+    1. Font size and colour scheme chosen by the visitor (DJS-Wallstreet-Pro 3.48.7) apply to
+       every language: with languages as subdomains the browser kept them per address, so the
+       same page could be wider or narrower in one language than in the other. The plugin names
+       the domain all languages share (filter djs_prefs_cookie_domain); nothing changes with
+       languages as directories
+
 #### Version 0.10.0:
     1. Web app (DJS-Wallstreet-Pro Post-Types 1.25.0): manifest and offline page follow the
        language of the address. Installed from an English page, the app is called by its English

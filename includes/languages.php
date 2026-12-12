@@ -110,6 +110,18 @@ function djs_ml_mode(): string {
 // Gehoert die aufgerufene Domain $request (Host-Kopf, ggf. mit Port) zur Domain $host einer Sprache?
 // Gross- und Kleinschreibung zaehlen nicht, der Standard-Port (:80, :443) auch nicht - wie im Drop-in und
 // bei Caches, die die Domain ohne Port fuehren. $port: eigener Port der Website, sonst null.
+// Domain, die alle Sprachfassungen einer Website teilen - nur mit Sprachen als Subdomain:
+// example.org fuer www.example.org und en.example.org. Leer, wenn es keine gemeinsame braucht.
+function djs_ml_shared_host(string $home, string $mode, bool $has_languages): string {
+    if ($mode !== "subdomain" || !$has_languages) {
+        return "";
+    }
+    $host = strtolower((string) parse_url($home, PHP_URL_HOST));
+    $host = (string) preg_replace('~^www\.~', "", $host);
+    // Eine IP-Adresse oder ein Name ohne Punkt hat keine Subdomains
+    return str_contains($host, ".") && !filter_var($host, FILTER_VALIDATE_IP) ? $host : "";
+}
+
 function djs_ml_host_matches(string $request, string $host, ?int $port = null): bool {
     $request = strtolower(trim($request));
     if (!$port) {

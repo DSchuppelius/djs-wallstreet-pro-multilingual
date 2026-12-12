@@ -214,5 +214,16 @@ check("eigener Port fehlt", djs_ml_host_matches("en.example.de", "en.example.de"
 check("andere Sprache", djs_ml_host_matches("de.example.de", "en.example.de"), false);
 check("leere Domain", djs_ml_host_matches("", ""), false);
 
+// ---------- Gemeinsame Domain der Sprachfassungen (Einstellungen des Besuchers) ----------
+
+check("Subdomain: Domain der Website", djs_ml_shared_host("https://example.org", "subdomain", true), "example.org");
+check("Subdomain: ohne www", djs_ml_shared_host("https://WWW.Example.org/pfad", "subdomain", true), "example.org");
+check("Subdomain: mit Port", djs_ml_shared_host("https://example.org:8443", "subdomain", true), "example.org");
+check("Verzeichnis: keine gemeinsame Domain noetig", djs_ml_shared_host("https://example.org", "directory", true), "");
+check("ohne weitere Sprache", djs_ml_shared_host("https://example.org", "subdomain", false), "");
+check("IP-Adresse", djs_ml_shared_host("http://192.168.1.5", "subdomain", true), "");
+check("Name ohne Punkt", djs_ml_shared_host("http://localhost", "subdomain", true), "");
+check("ohne Adresse", djs_ml_shared_host("", "subdomain", true), "");
+
 echo "$count Pruefungen, $fails Fehler\n";
 exit($fails ? 1 : 0);

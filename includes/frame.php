@@ -278,6 +278,11 @@ function djs_ml_home_available(string $lang): bool {
     return (bool) apply_filters("djs_ml_home_available", $available, $lang);
 }
 
+// Schriftgroesse und Farbschema des Besuchers (Theme ab 3.48.7): Mit Sprachen als Subdomain gilt die
+// Einstellung fuer die gemeinsame Domain - sonst haette jede Sprachfassung ihre eigene, und dieselbe
+// Seite saehe je Sprache verschieden gross aus.
+add_filter("djs_prefs_cookie_domain", static fn($domain) => djs_ml_shared_host((string) djs_ml_state()["home"], djs_ml_mode(), (bool) djs_ml_extra_languages()) ?: $domain);
+
 // home_url("/") fuehrt zur Startseite der Sprache: Logo, Suchformular. Nur mit dem Schraegstrich -
 // home_url() ohne Pfad nutzt WordPress selbst, um Adressen zu zerlegen.
 add_filter("home_url", function ($url, $path, $scheme) {
