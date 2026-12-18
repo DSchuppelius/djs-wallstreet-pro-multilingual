@@ -107,9 +107,6 @@ function djs_ml_mode(): string {
     return defined("DJS_ML_MODE") ? (DJS_ML_MODE === "subdomain" ? "subdomain" : "directory") : djs_ml_settings()["mode"];
 }
 
-// Gehoert die aufgerufene Domain $request (Host-Kopf, ggf. mit Port) zur Domain $host einer Sprache?
-// Gross- und Kleinschreibung zaehlen nicht, der Standard-Port (:80, :443) auch nicht - wie im Drop-in und
-// bei Caches, die die Domain ohne Port fuehren. $port: eigener Port der Website, sonst null.
 // Domain, die alle Sprachfassungen einer Website teilen - nur mit Sprachen als Subdomain:
 // example.org fuer www.example.org und en.example.org. Leer, wenn es keine gemeinsame braucht.
 function djs_ml_shared_host(string $home, string $mode, bool $has_languages): string {
@@ -122,12 +119,36 @@ function djs_ml_shared_host(string $home, string $mode, bool $has_languages): st
     return str_contains($host, ".") && !filter_var($host, FILTER_VALIDATE_IP) ? $host : "";
 }
 
+// Gehoert die aufgerufene Domain $request (Host-Kopf, ggf. mit Port) zur Domain $host einer Sprache?
+// Gross- und Kleinschreibung zaehlen nicht, der Standard-Port (:80, :443) auch nicht - wie im Drop-in und
+// bei Caches, die die Domain ohne Port fuehren. $port: eigener Port der Website, sonst null.
 function djs_ml_host_matches(string $request, string $host, ?int $port = null): bool {
     $request = strtolower(trim($request));
     if (!$port) {
         $request = (string) preg_replace('~:(80|443)$~', "", $request);
     }
     return $host !== "" && $request === strtolower($host) . ($port ? ":" . $port : "");
+}
+
+// Adresse ohne die Parameter, die nicht bestimmen, was die Seite zeigt. $keep: die Namen, die bleiben
+// (bei Feldern wie a[]=1 zaehlt der Name vor der Klammer). Der Anker faellt weg, die verbliebenen
+// Parameter bleiben unveraendert in ihrer Reihenfolge. Fuer hreflang: Suchmaschinen erwarten dort die
+// kanonische Adresse jeder Sprachfassung, nicht die zufaellig aufgerufene mit utm_source, Cache-Umgehung
+// oder den Eingaben eines Tools.
+function djs_ml_strip_query(string $url, array $keep): string {
+    $url = explode("#", $url, 2)[0];
+    $parts = explode("?", $url, 2);
+    if (count($parts) < 2) {
+        return $url;
+    }
+    $kept = [];
+    foreach (explode("&", $parts[1]) as $pair) {
+        $name = (string) preg_replace('~\[.*$~s', "", urldecode(explode("=", $pair, 2)[0]));
+        if ($name !== "" && in_array($name, $keep, true)) {
+            $kept[] = $pair;
+        }
+    }
+    return $parts[0] . ($kept ? "?" . implode("&", $kept) : "");
 }
 
 // Inhaltstypen, die diese Seite uebersetzt (nur solche, die es gibt). Erst ab "init" vollstaendig.

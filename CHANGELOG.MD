@@ -1,5 +1,13 @@
 ### Versionhistory
 
+#### Version 0.10.2:
+    1. hreflang links point to the canonical address of each language: they copied every parameter
+       of the requested address, so a visit with ?utm_source=..., a cache buster or the inputs of a
+       tool produced alternates no search engine should index. Only WordPress' public query
+       variables stay (p, page_id, s, paged ...) and what a page adds through the new filter
+       djs_ml_hreflang_query_args (DJS-Wallstreet-Pro 3.60.1: ?tab= and ?view= of the toolbox).
+       The language switcher keeps every parameter as before
+
 #### Version 0.10.1:
     1. Font size and colour scheme chosen by the visitor (DJS-Wallstreet-Pro 3.48.7) apply to
        every language: with languages as subdomains the browser kept them per address, so the
