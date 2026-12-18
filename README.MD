@@ -5,7 +5,7 @@ Multilingual support for sites running the DJS-Wallstreet-Pro theme and its plug
 **Status: early version (0.9.13).** Tested on a local single site and a local multisite network, not yet used in production.
 
 -   **Contributors:** DSchuppelius
--   **Version:** 0.10.1
+-   **Version:** 0.10.2
 -   **Requires Plugins:** djs-wallstreet-pro-core; for the tools DJS-Wallstreet-Pro Post-Types 1.23.0 or newer
 -   **License:** GNU General Public License v3 or later
 -   **License URI:** http://www.gnu.org/licenses/gpl.html
@@ -140,6 +140,7 @@ The rules live in `includes/access.php`.
 | `djs_ml_neutral($callback)`       | run something as if the main language had been requested                                        |
 | filter `djs_ml_alternates`        | a part that translates content reports the language versions of the current view               |
 | filter `djs_ml_language_home`     | where a language starts when the current view has no version in it (the toolbox by default)     |
+| filter `djs_ml_hreflang_query_args` | parameters that stay in the hreflang links: WordPress' public query variables plus what a view adds (e.g. `tab` of the toolbox); all others are dropped |
 | `djs_ml_register_option_texts()`  | register the text fields of an option for translation                                           |
 | `djs_ml_post_types()`             | the translated content types of the site (filter `djs_ml_post_types`)                           |
 | `djs_ml_taxonomies()`             | their public taxonomies (filter `djs_ml_taxonomies`)                                            |

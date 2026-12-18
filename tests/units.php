@@ -225,5 +225,20 @@ check("IP-Adresse", djs_ml_shared_host("http://192.168.1.5", "subdomain", true),
 check("Name ohne Punkt", djs_ml_shared_host("http://localhost", "subdomain", true), "");
 check("ohne Adresse", djs_ml_shared_host("", "subdomain", true), "");
 
+// ---------- hreflang: nur Parameter, die den Inhalt bestimmen ----------
+
+$keep = ["p", "page_id", "s", "paged", "tab"];
+check("ohne Parameter", djs_ml_strip_query("https://example.org/toolbox/", $keep), "https://example.org/toolbox/");
+check("Kampagne faellt weg", djs_ml_strip_query("https://example.org/toolbox/?utm_source=test", $keep), "https://example.org/toolbox/");
+check("Cache-Umgehung faellt weg", djs_ml_strip_query("https://en.example.org/?nc=1", $keep), "https://en.example.org/");
+check("Bereich bleibt", djs_ml_strip_query("https://example.org/toolbox/?utm_source=x&tab=mathe&fbclid=1", $keep), "https://example.org/toolbox/?tab=mathe");
+check("Reihenfolge und Schreibweise bleiben", djs_ml_strip_query("https://example.org/?s=a%20b&x=1&p=7", $keep), "https://example.org/?s=a%20b&p=7");
+check("Anker faellt weg", djs_ml_strip_query("https://example.org/seite/?p=7#kommentare", $keep), "https://example.org/seite/?p=7");
+check("Anker ohne Parameter", djs_ml_strip_query("https://example.org/seite/#oben", $keep), "https://example.org/seite/");
+check("Feld zaehlt mit seinem Namen", djs_ml_strip_query("https://example.org/?tab%5B%5D=a&laenge[]=5", $keep), "https://example.org/?tab%5B%5D=a");
+check("Eingaben eines Tools fallen weg", djs_ml_strip_query("https://example.org/toolbox/leiter/?stufen=8&abstand=28", $keep), "https://example.org/toolbox/leiter/");
+check("leere Teile", djs_ml_strip_query("https://example.org/?&&tab=x&", $keep), "https://example.org/?tab=x");
+check("nichts zu behalten", djs_ml_strip_query("https://example.org/?tab=x", []), "https://example.org/");
+
 echo "$count Pruefungen, $fails Fehler\n";
 exit($fails ? 1 : 0);

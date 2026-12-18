@@ -262,12 +262,22 @@ add_action("template_redirect", function (): void {
     }
 }, 1);
 
+// Parameter, die in hreflang bleiben: die oeffentlichen Abfragevariablen von WordPress (p, page_id, s,
+// paged ...) und, was eine Seite ueber den Filter djs_ml_hreflang_query_args dazunimmt - etwa eine
+// Uebersicht, die mit ?tab=<Bereich> eine eigene Seite ist. Alle anderen bestimmen nicht den Inhalt.
+function djs_ml_hreflang_query_args(): array {
+    $keep = isset($GLOBALS["wp"]->public_query_vars) ? (array) $GLOBALS["wp"]->public_query_vars : [];
+    return array_values(array_filter((array) apply_filters("djs_ml_hreflang_query_args", $keep), "is_string"));
+}
+
 add_action("wp_head", function (): void {
     $alternates = djs_ml_alternates();
     if (count($alternates) < 2) {
         return;
     }
     $languages = djs_ml_languages();
+    $keep = djs_ml_hreflang_query_args();
+    $alternates = array_map(static fn(string $url): string => djs_ml_strip_query($url, $keep), $alternates);
     foreach ($alternates as $code => $url) {
         if (isset($languages[$code])) {
             printf('<link rel="alternate" hreflang="%s" href="%s">' . "\n", esc_attr($code), esc_url($url));
