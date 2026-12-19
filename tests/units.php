@@ -45,6 +45,7 @@ require dirname(__DIR__) . "/includes/options.php";
 require dirname(__DIR__) . "/includes/frame.php";
 require dirname(__DIR__) . "/includes/sliders.php";
 require dirname(__DIR__) . "/includes/meta.php";
+require dirname(__DIR__) . "/includes/catalogs.php";
 require dirname(__DIR__) . "/includes/solutions.php";
 
 $count = 0;
@@ -270,6 +271,20 @@ check("Nur ganz uebersetzte Absaetze zaehlen", DJS_Solution_Text::$asked, ["<p>M
 check("Reiner Text: auch ohne unfiltered_html unveraendert", djs_ml_untrusted_string("Schlüssel von <deb@sury.org> & Co", ["plain"]), "Schlüssel von <deb@sury.org> & Co");
 check("Steht er auch im Script, wird gefiltert", djs_ml_untrusted_string("a <script>x()</script>", ["plain", "js"]), "a ");
 check("Suchbegriffe sind kein Text des Woerterbuchs", in_array("solution_keywords", djs_ml_solution_meta_keys(), true), false);
+
+// Inhaltstypen mit eigenem Verzeichnis (catalogs.php): die Texte aus ihren Einstellungen
+function djs_guide_settings_fields(): array {
+    return [
+        "overview" => ["title" => "Overview", "fields" => ["guide_archive_title" => ["text", "Title", ""], "guide_archive_intro" => ["textarea", "Introduction", ""]]],
+        "entry" => ["title" => "Single guide", "fields" => ["guide_default_view" => ["select", "View", "", []], "guide_help_title" => ["text", "Box", ""], "guide_comments" => ["checkbox", "Comments", ""]]],
+    ];
+}
+check("Einstellungen: nur Textfelder, mit ihrem Abschnitt davor", djs_ml_catalog_setting_texts("guides"), [
+    "guide_archive_title" => ["Overview: Title", "text"], "guide_archive_intro" => ["Overview: Introduction", "textarea"], "guide_help_title" => ["Single guide: Box", "text"],
+]);
+check("Einstellungen: ohne das Post-Types-Plugin keine", djs_ml_catalog_setting_texts("solutions"), []);
+check("Verzeichnisse: Typ und Anfang der Feldnamen", array_map(static fn(array $catalog): array => [$catalog["type"], $catalog["prefix"]], djs_ml_catalogs()),
+    ["solutions" => ["wallstreet_solution", "solution"], "guides" => ["wallstreet_guide", "guide"]]);
 
 echo "$count Pruefungen, $fails Fehler\n";
 exit($fails ? 1 : 0);
