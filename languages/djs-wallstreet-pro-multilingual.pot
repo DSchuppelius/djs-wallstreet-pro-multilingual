@@ -589,3 +589,7 @@ msgstr ""
 #, php-format
 msgid "This site translates posts, but not yet \"%s\": A post taken over now is no longer available in the further languages. Tick the content type in the language settings first; the translations of the posts are kept."
 msgstr ""
+
+#: includes/catalogs.php:51
+msgid "Media Library"
+msgstr ""

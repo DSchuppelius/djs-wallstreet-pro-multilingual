@@ -1,5 +1,13 @@
 ### Versionhistory
 
+#### Version 0.13.0:
+    1. Media library (content type of DJS-Wallstreet-Pro Post-Types 1.30.0): title, address, summary
+       and search terms per language in overview, catalog, evening programme, suggestions and the
+       shared overview of a network; titles and introductions of the overview and of the page with
+       the recordings can be translated with the texts of the settings. A translated post keeps its
+       translation when it is taken over or turned back, old addresses of a language redirect to it
+    2. Tests for the new content type
+
 #### Version 0.12.0:
     1. Guides (content type of DJS-Wallstreet-Pro Post-Types 1.29.0): title, address, summary and
        search terms per language in overview, search, suggestions and the shared overview of a
