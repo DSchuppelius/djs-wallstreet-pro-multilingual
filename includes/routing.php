@@ -151,8 +151,9 @@ function djs_ml_detect(): void {
             // WordPress loest die Adresse ohne Sprachkuerzel auf - alle Regeln gelten unveraendert.
             $_SERVER["REQUEST_URI"] = $uri;
             // Manche Server reichen den Pfad zusaetzlich als PATH_INFO durch; WordPress zieht ihn dann vor.
-            if (!empty($_SERVER["PATH_INFO"]) && preg_match('~^/' . preg_quote($code, "~") . '(?=/|$)~', (string) $_SERVER["PATH_INFO"])) {
-                $_SERVER["PATH_INFO"] = substr((string) $_SERVER["PATH_INFO"], strlen($code) + 1) ?: "/";
+            // Liegt die Seite in einem Verzeichnis (Multisite), steht es davor.
+            if (!empty($_SERVER["PATH_INFO"]) && preg_match('~^(' . preg_quote($home_path, "~") . ')?/' . preg_quote($code, "~") . '(?=/|$)~', (string) $_SERVER["PATH_INFO"], $m)) {
+                $_SERVER["PATH_INFO"] = $m[1] . (substr((string) $_SERVER["PATH_INFO"], strlen($m[0])) ?: "/");
             }
             break;
         }

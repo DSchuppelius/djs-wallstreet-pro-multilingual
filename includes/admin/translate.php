@@ -329,9 +329,9 @@ function djs_ml_translate_page_tool(WP_Post $post, string $lang): void {
     $tr = djs_ml_translation_raw($post->ID, $lang);
     $candidates = djs_ml_post_candidates($post);
     $stale = array_diff_key((array) $tr["strings"], $candidates);
-    [$done, , $titled] = djs_ml_coverage($post, $lang);
+    [$done, $total, $titled] = djs_ml_coverage($post, $lang);
     $online = djs_ml_translation($post->ID, $lang) !== null;
-    [, $state_label, $state_class] = djs_ml_coverage_state($done, count($candidates), $titled, $online);
+    [, $state_label, $state_class] = djs_ml_coverage_state($done, $total, $titled, $online);
 
     /* translators: %s: title of a tool */
     printf('<h1>%s <span class="djs-ml-badge %s">%s</span></h1>', esc_html(sprintf(__("Translate: %s", DJS_ML_PLUGIN), $post->post_title)), esc_attr($state_class), esc_html($state_label));
@@ -378,7 +378,7 @@ function djs_ml_translate_page_tool(WP_Post $post, string $lang): void {
         esc_html__("Show open texts only", DJS_ML_PLUGIN), esc_attr__("Filter texts …", DJS_ML_PLUGIN), esc_attr__("Filter texts …", DJS_ML_PLUGIN));
     printf('<table class="widefat striped djs-ml-table djs-ml-table--strings"><thead><tr><th style="width:42%%">%s</th><th>%s</th><th style="width:9rem">%s</th></tr></thead><tbody>',
         esc_html($from), esc_html($to), esc_html__("Found in", DJS_ML_PLUGIN));
-    $where_labels = ["html" => __("text", DJS_ML_PLUGIN), "attr" => __("attribute", DJS_ML_PLUGIN), "js" => __("script", DJS_ML_PLUGIN), "meta" => __("field", DJS_ML_PLUGIN), "shortcode" => __("shortcode", DJS_ML_PLUGIN), "image" => __("image", DJS_ML_PLUGIN)];
+    $where_labels = ["html" => __("text", DJS_ML_PLUGIN), "attr" => __("attribute", DJS_ML_PLUGIN), "js" => __("script", DJS_ML_PLUGIN), "meta" => __("field", DJS_ML_PLUGIN), "plain" => __("field", DJS_ML_PLUGIN), "shortcode" => __("shortcode", DJS_ML_PLUGIN), "image" => __("image", DJS_ML_PLUGIN)];
     $row = static function (string $source, string $value, string $badges, string $class): void {
         $lines = max(1, min(6, (int) ceil(mb_strlen($source) / 60)));
         // Leerzeichen am Rand sind im Script von Bedeutung - sichtbar machen.
@@ -400,7 +400,7 @@ function djs_ml_translate_page_tool(WP_Post $post, string $lang): void {
         $value = (string) ($tr["strings"][$source] ?? "");
         $class = $value === "" ? "is-open" : "";
         $badges = esc_html(implode(", ", array_map(static fn($w) => $where_labels[$w] ?? $w, $info["where"])));
-        if (in_array("meta", $info["where"], true) && $info["context"] !== "") {
+        if (array_intersect(["meta", "plain"], $info["where"]) && $info["context"] !== "") {
             $badges .= ' <code>' . esc_html($info["context"]) . '</code>';
         }
         if ($info["check"]) {

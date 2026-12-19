@@ -44,6 +44,8 @@ require dirname(__DIR__) . "/includes/translations.php";
 require dirname(__DIR__) . "/includes/options.php";
 require dirname(__DIR__) . "/includes/frame.php";
 require dirname(__DIR__) . "/includes/sliders.php";
+require dirname(__DIR__) . "/includes/meta.php";
+require dirname(__DIR__) . "/includes/solutions.php";
 
 $count = 0;
 $fails = 0;
@@ -239,6 +241,35 @@ check("Feld zaehlt mit seinem Namen", djs_ml_strip_query("https://example.org/?t
 check("Eingaben eines Tools fallen weg", djs_ml_strip_query("https://example.org/toolbox/leiter/?stufen=8&abstand=28", $keep), "https://example.org/toolbox/leiter/");
 check("leere Teile", djs_ml_strip_query("https://example.org/?&&tab=x&", $keep), "https://example.org/?tab=x");
 check("nichts zu behalten", djs_ml_strip_query("https://example.org/?tab=x", []), "https://example.org/");
+
+// ---------- Fehler und Loesungen: Felder eines uebernommenen Beitrags ----------
+
+$relabel = static fn(string $before, string $after, array $strings): array => djs_ml_relabelled_string($before, $after, $strings);
+check("Beschriftung faellt weg, Marken zaehlen neu", $relabel("<p><strong>Lösung:</strong> Dienst <em>neu</em> starten</p>", "<p>Dienst <em>neu</em> starten</p>",
+    ["<1>Lösung:</1> Dienst <2>neu</2> starten" => "<1>Solution:</1> <2>Restart</2> the service"]), ["Dienst <1>neu</1> starten" => "<1>Restart</1> the service"]);
+check("Beschriftung ohne weitere Auszeichnung", $relabel("<p><strong>Lösung</strong>: Neu starten.</p>", "<p>Neu starten.</p>", ["<1>Lösung</1>: Neu starten." => "<1>Solution :</1> Restart."]), ["Neu starten." => "Restart."]);
+check("Beschriftung als blosser Text", $relabel("<p>Lösung: Neu starten.</p>", "<p>Neu starten.</p>", ["Lösung: Neu starten." => "Fix: Restart."]), ["Neu starten." => "Restart."]);
+check("Uebersetzung ohne Beschriftung: kein Eintrag", $relabel("<p>Lösung: Neu starten.</p>", "<p>Neu starten.</p>", ["Lösung: Neu starten." => "Restart."]), []);
+check("Nicht uebersetzt: kein Eintrag", $relabel("<p>Lösung: Neu starten.</p>", "<p>Neu starten.</p>", []), []);
+check("Anderer Text: kein Eintrag", $relabel("<p>Lösung: Neu starten.</p>", "<p>Etwas anderes.</p>", ["Lösung: Neu starten." => "Fix: Restart."]), []);
+
+// Die Zerlegung selbst liegt im Post-Types-Plugin (dort getestet); hier zaehlt, was daraus im Woerterbuch wird.
+final class DJS_Solution_Text {
+    public static array $asked = [];
+    public static function translated(string $content, callable $translate): array {
+        self::$asked = array_map($translate, explode("\n", $content));
+        return ["fields" => ["message" => "Access <denied>", "cause" => "", "fix" => "Restart."], "relabelled" => [["<p>Lösung: Neu starten.</p>", "<p>Neu starten.</p>"]]];
+    }
+}
+$strings = ["Meldung: Kein Zugriff" => "Message: Access denied", "Lösung: Neu starten." => "Fix: Restart."];
+check("Eintraege fuer Felder und Inhalt", djs_ml_solution_strings("<p>Meldung: Kein Zugriff</p>\n<p>Ursache: offen</p>", ["message" => " Zugriff <verweigert> ", "cause" => "x", "fix" => "Neu starten."], $strings, ["de-DE", "en-US"]),
+    ["Zugriff <verweigert>" => "Access <denied>", "Neu starten." => "Restart."]);
+check("Nur ganz uebersetzte Absaetze zaehlen", DJS_Solution_Text::$asked, ["<p>Message: Access denied</p>", null]);
+
+// Felder mit reinem Text: "<" beginnt keine Auszeichnung, und der HTML-Filter laesst sie in Ruhe
+check("Reiner Text: auch ohne unfiltered_html unveraendert", djs_ml_untrusted_string("Schlüssel von <deb@sury.org> & Co", ["plain"]), "Schlüssel von <deb@sury.org> & Co");
+check("Steht er auch im Script, wird gefiltert", djs_ml_untrusted_string("a <script>x()</script>", ["plain", "js"]), "a ");
+check("Suchbegriffe sind kein Text des Woerterbuchs", in_array("solution_keywords", djs_ml_solution_meta_keys(), true), false);
 
 echo "$count Pruefungen, $fails Fehler\n";
 exit($fails ? 1 : 0);

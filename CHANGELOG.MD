@@ -1,5 +1,31 @@
 ### Versionhistory
 
+#### Version 0.11.0:
+    1. Errors & Solutions (content type of DJS-Wallstreet-Pro Post-Types 1.28.1): message, program,
+       short solution, cause and notes belong to the dictionary of the entry, search terms to its
+       details. Overview, event log, search field, suggestions and the shared overview of a network
+       show title, address and fields in the requested language; title and introduction of the
+       overview can be translated with the texts of the settings
+    2. A translated post keeps its translation when it is taken over into Errors & Solutions. The
+       dictionary knows its paragraphs with their labels ("Meldung: ..." / "Message: ..."), the
+       fields need the text without them: both are added, hand-made entries win. The old address
+       of a language redirects to the entry in that language, also with a translated name
+    3. A notice on the page for taking over posts if posts are translated but the new content type
+       is not: the entries would be missing in the further languages
+    4. Index of entries across a network (DJS_Network_Index): title, address, summary and search
+       terms per language for every content type that keeps one (includes/network-index.php)
+    5. Fields with plain text (filter djs_ml_plain_meta_keys): "<deb@sury.org>" in a message is no
+       markup and survives translating, saving and the HTML filter
+    6. Program or service of an entry is usually a name: left untranslated it does not count as a gap
+       (filter djs_ml_optional_meta_keys), so "only when complete" keeps the page online
+    7. Fields of another content type no longer count as texts of a post (a post that had been
+       another type kept them as open texts)
+    8. Tools that are no longer translated lose their addresses of the further languages in the
+       catalog; these only led back to the main language
+    9. Languages as directories in a site that itself lies in a directory (multisite): addresses
+       were not found on servers that pass the path as PATH_INFO as well
+    10. Tests for the dictionary of posts taken over
+
 #### Version 0.10.2:
     1. hreflang links point to the canonical address of each language: they copied every parameter
        of the requested address, so a visit with ?utm_source=..., a cache buster or the inputs of a

@@ -25,7 +25,8 @@ defined('ABSPATH') or die('Hm, Are you ok?');
 
 // Stellen eines Texts (DJS_ML_Translator::candidates, djs_ml_post_candidates), an denen der Uebersetzer
 // die Uebersetzung nicht selbst maskiert: Zeichenketten im Script (es kann sie als HTML einsetzen),
-// Angaben in Kurzcodes und Felder des Beitrags. Text ("html") und Attribute ("attr", "image") maskiert er.
+// Angaben in Kurzcodes und Felder des Beitrags. Text ("html") und Attribute ("attr", "image") maskiert er,
+// Felder mit reinem Text ("plain") maskiert, wer sie ausgibt.
 const DJS_ML_RAW_PLACES = ["js", "shortcode", "meta"];
 
 function djs_ml_is_cli(): bool {

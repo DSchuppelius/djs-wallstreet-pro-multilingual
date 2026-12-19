@@ -5,8 +5,8 @@ Multilingual support for sites running the DJS-Wallstreet-Pro theme and its plug
 **Status: early version (0.9.13).** Tested on a local single site and a local multisite network, not yet used in production.
 
 -   **Contributors:** DSchuppelius
--   **Version:** 0.10.2
--   **Requires Plugins:** djs-wallstreet-pro-core; for the tools DJS-Wallstreet-Pro Post-Types 1.23.0 or newer
+-   **Version:** 0.11.0
+-   **Requires Plugins:** djs-wallstreet-pro-core; for the tools DJS-Wallstreet-Pro Post-Types 1.23.0 or newer, for Errors & Solutions 1.28.1
 -   **License:** GNU General Public License v3 or later
 -   **License URI:** http://www.gnu.org/licenses/gpl.html
 
@@ -18,6 +18,7 @@ The content of a site stays in its main language (the site language, e.g. German
 -   **One post per tool, one dictionary per language.** A tool (post type of DJS-Wallstreet-Pro Post-Types) keeps its single post. The translated page is rendered from that post and a dictionary `source text => translation`, applied to the text of the HTML and to the string literals of inline scripts. The calculation code exists once, so a fix reaches every language.
 -   **Posts, pages and other content types** work the same way: one post, a dictionary per language. Which types a site translates is a setting; for each type a translation can be held back until it is complete (title and every text). Lists, archives, search, feeds and the navigation between posts of a further language show only what is online in it. Sections of a page (projects, services, testimonials, latest posts on the front page) do the same, but show the entries of the main language as long as nothing of that type is translated. Links in the content lead to the version of the reader's language.
 -   **Categories, tags and other terms** of the translated types get a translated name and description.
+-   **Errors & Solutions** (content type of DJS-Wallstreet-Pro Post-Types): message, cause, short solution and notes belong to the dictionary of the entry; overview, search and suggestions show the entries in the requested language, across the sites of a network. A translated post that is taken over there keeps its translation: the labelled paragraphs ("Meldung: ...") become fields, and their translations move along. Tick the content type in the language settings first - the page for taking over posts says so if it is missing.
 -   **Comments per language:** a comment belongs to the language version it was written under and appears only there.
 -   **The frame of the site:** site title and tagline, the texts of theme and plugins set in the Customizer (headings of the front page, cookie notice, footer ...), labels of menu items, the titles and texts of widgets and the biographical info of the authors. Menu items that point to a post or a category follow its translation by themselves; logo and search lead to the start page of the language.
 -   **Fields of the content types:** the texts a post keeps next to its content (subtitle and button of a slider, text of a service, position of a team member ...) belong to the dictionary of the post. Addresses of this site in such fields lead to the language version.
@@ -158,6 +159,8 @@ The rules live in `includes/access.php`.
 | filter `djs_ml_home_available`    | whether the start page exists in a language                                                     |
 | filter `djs_ml_shortcode_attributes` | names of shortcode attributes that hold visible text                                         |
 | filter `djs_ml_meta_keys`         | the text fields (post meta) of a content type; without it every public field that holds text    |
+| filter `djs_ml_plain_meta_keys`   | those of them that hold plain text, never HTML: a `<` in them is a character                     |
+| filter `djs_ml_optional_meta_keys` | those that may stay in the main language without leaving the translation incomplete (names)     |
 | filter `djs_ml_known_languages`   | languages offered in the settings                                                               |
 | action `djs_ml_translation_saved` | after a translation of a post was saved                                                         |
 
@@ -166,5 +169,6 @@ The rules live in `includes/access.php`.
 -   No built-in machine translation; translations are typed in or exchanged as a JSON file.
 -   Of the Customizer, only fields of type text or textarea that store into an option or the theme settings can be translated. If a theme or plugin does not register its fields outside the Customizer, they appear after the Customizer has been opened once.
 -   The search of a further language looks into the stored translations; it also finds a post by its source text.
+-   An entry of Errors & Solutions that was edited and is then turned back into a post: its fields become paragraphs with German labels, which have to be translated again. Without edits the post has its old content and translation back.
 -   Sentences a script builds from several strings are still translated string by string.
 -   The sitemap of WordPress itself for the main language does not name the other languages; search engines find them through the `hreflang` links of the pages and the sitemap of each language.

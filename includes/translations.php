@@ -63,16 +63,18 @@ function djs_ml_translation_raw(int $post_id, string $lang): array {
 function djs_ml_coverage(WP_Post $post, string $lang): array {
     $raw = djs_ml_translation_raw($post->ID, $lang);
     // Die Ziffer steigt, wenn sich aendert, was als Text zaehlt - dann gilt kein gespeicherter Stand mehr.
-    $key = md5("4\n" . djs_ml_post_text_key($post) . "\n" . implode("\n", array_keys((array) $raw["strings"])));
+    $key = md5("5\n" . djs_ml_post_text_key($post) . "\n" . implode("\n", array_keys((array) $raw["strings"])));
     $stat = get_post_meta($post->ID, "_djs_ml_stat_" . $lang, true);
     if (!is_array($stat) || ($stat["key"] ?? "") !== $key) {
         $all = djs_ml_post_candidates($post);
         $done = 0;
+        $total = 0;
         foreach ($all as $source => $info) {
             $text = (string) ($raw["strings"][$source] ?? "");
+            $total += $text !== "" || empty($info["optional"]) ? 1 : 0;
             $done += $text !== "" && DJS_ML_Translator::placeholders_match((string) $source, $text) ? 1 : 0;
         }
-        $stat = ["key" => $key, "done" => $done, "total" => count($all)];
+        $stat = ["key" => $key, "done" => $done, "total" => $total];
         update_post_meta($post->ID, "_djs_ml_stat_" . $lang, $stat);
     }
     return [(int) $stat["done"], (int) $stat["total"], $raw["title"] !== ""];
