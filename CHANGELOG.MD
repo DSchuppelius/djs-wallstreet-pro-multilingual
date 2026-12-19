@@ -1,5 +1,16 @@
 ### Versionhistory
 
+#### Version 0.12.0:
+    1. Guides (content type of DJS-Wallstreet-Pro Post-Types 1.29.0): title, address, summary and
+       search terms per language in overview, search, suggestions and the shared overview of a
+       network; title and introduction of the overview and the box next to the steps can be
+       translated with the texts of the settings. A translated post keeps its translation when it is
+       taken over as a guide or turned back, old addresses of a language redirect to it
+    2. What Errors & Solutions and Guides have in common moved to includes/catalogs.php; what only
+       Errors & Solutions need stays in includes/solutions.php. Nothing changes for existing entries
+    3. The notice on the page for taking over posts names the content type that is not translated yet
+    4. Tests for the texts of the settings of both content types
+
 #### Version 0.11.0:
     1. Errors & Solutions (content type of DJS-Wallstreet-Pro Post-Types 1.28.1): message, program,
        short solution, cause and notes belong to the dictionary of the entry, search terms to its

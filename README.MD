@@ -5,8 +5,8 @@ Multilingual support for sites running the DJS-Wallstreet-Pro theme and its plug
 **Status: early version (0.9.13).** Tested on a local single site and a local multisite network, not yet used in production.
 
 -   **Contributors:** DSchuppelius
--   **Version:** 0.11.0
--   **Requires Plugins:** djs-wallstreet-pro-core; for the tools DJS-Wallstreet-Pro Post-Types 1.23.0 or newer, for Errors & Solutions 1.28.1
+-   **Version:** 0.12.0
+-   **Requires Plugins:** djs-wallstreet-pro-core; for the tools DJS-Wallstreet-Pro Post-Types 1.23.0 or newer, for Errors & Solutions 1.28.1, for Guides 1.29.0
 -   **License:** GNU General Public License v3 or later
 -   **License URI:** http://www.gnu.org/licenses/gpl.html
 
@@ -19,6 +19,7 @@ The content of a site stays in its main language (the site language, e.g. German
 -   **Posts, pages and other content types** work the same way: one post, a dictionary per language. Which types a site translates is a setting; for each type a translation can be held back until it is complete (title and every text). Lists, archives, search, feeds and the navigation between posts of a further language show only what is online in it. Sections of a page (projects, services, testimonials, latest posts on the front page) do the same, but show the entries of the main language as long as nothing of that type is translated. Links in the content lead to the version of the reader's language.
 -   **Categories, tags and other terms** of the translated types get a translated name and description.
 -   **Errors & Solutions** (content type of DJS-Wallstreet-Pro Post-Types): message, cause, short solution and notes belong to the dictionary of the entry; overview, search and suggestions show the entries in the requested language, across the sites of a network. A translated post that is taken over there keeps its translation: the labelled paragraphs ("Meldung: ...") become fields, and their translations move along. Tick the content type in the language settings first - the page for taking over posts says so if it is missing.
+-   **Guides** (content type of DJS-Wallstreet-Pro Post-Types): steps, things to have ready and fields to fill in come from the translated content; which section is a step is decided by the main language, so a translated heading cannot add or drop one. Ticks and values of a visitor carry over from one language to the other. A translated post keeps its translation when it is taken over.
 -   **Comments per language:** a comment belongs to the language version it was written under and appears only there.
 -   **The frame of the site:** site title and tagline, the texts of theme and plugins set in the Customizer (headings of the front page, cookie notice, footer ...), labels of menu items, the titles and texts of widgets and the biographical info of the authors. Menu items that point to a post or a category follow its translation by themselves; logo and search lead to the start page of the language.
 -   **Fields of the content types:** the texts a post keeps next to its content (subtitle and button of a slider, text of a service, position of a team member ...) belong to the dictionary of the post. Addresses of this site in such fields lead to the language version.
