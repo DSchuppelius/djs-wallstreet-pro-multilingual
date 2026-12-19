@@ -284,7 +284,7 @@ check("Einstellungen: nur Textfelder, mit ihrem Abschnitt davor", djs_ml_catalog
 ]);
 check("Einstellungen: ohne das Post-Types-Plugin keine", djs_ml_catalog_setting_texts("solutions"), []);
 check("Verzeichnisse: Typ und Anfang der Feldnamen", array_map(static fn(array $catalog): array => [$catalog["type"], $catalog["prefix"]], djs_ml_catalogs()),
-    ["solutions" => ["wallstreet_solution", "solution"], "guides" => ["wallstreet_guide", "guide"]]);
+    ["solutions" => ["wallstreet_solution", "solution"], "guides" => ["wallstreet_guide", "guide"], "media" => ["wallstreet_media", "media"]]);
 
 echo "$count Pruefungen, $fails Fehler\n";
 exit($fails ? 1 : 0);

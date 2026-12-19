@@ -9,11 +9,12 @@
  */
 defined('ABSPATH') or die('Hm, Are you ok?');
 
-// Inhaltstypen mit eigenem Verzeichnis aus DJS-Wallstreet-Pro Post-Types: "Fehler und Loesungen" (ab 1.28.1) und
-// "Ratgeber" (ab 1.29.0). Was beide brauchen, steht hier: Suchbegriffe, Adresse und Titel der Uebersicht,
+// Inhaltstypen mit eigenem Verzeichnis aus DJS-Wallstreet-Pro Post-Types: "Fehler und Loesungen" (ab 1.28.1),
+// "Ratgeber" (ab 1.29.0) und "Mediathek" (ab 1.30.0). Was sie gemeinsam brauchen, steht hier: Suchbegriffe, Adresse und Titel der Uebersicht,
 // Kurztext, Texte aus den Einstellungen, alte Adressen, uebernommene Beitraege. Was nur ein Typ hat, steht in
 // seiner eigenen Datei (solutions.php). Ein Ratgeber braucht keine: Seine Schritte liest das Theme aus dem
-// uebersetzten Inhalt, die Einteilung gibt die Hauptsprache vor.
+// uebersetzten Inhalt, die Einteilung gibt die Hauptsprache vor. Die Mediathek auch nicht: Laufzeit, Sender und
+// Frist sind in jeder Sprache dieselben.
 
 function djs_ml_solution_type(): string {
     return defined("SOLUTION_POST_TYPE") ? SOLUTION_POST_TYPE : "wallstreet_solution";
@@ -21,6 +22,10 @@ function djs_ml_solution_type(): string {
 
 function djs_ml_guide_type(): string {
     return defined("GUIDE_POST_TYPE") ? GUIDE_POST_TYPE : "wallstreet_guide";
+}
+
+function djs_ml_media_type(): string {
+    return defined("MEDIA_POST_TYPE") ? MEDIA_POST_TYPE : "wallstreet_media";
 }
 
 /**
@@ -35,12 +40,17 @@ function djs_ml_catalogs(): array {
     return [
         "solutions" => ["type" => djs_ml_solution_type(), "prefix" => "solution", "public" => "djs_solutions_public_fields", "fields" => "djs_solution_settings_fields"],
         "guides" => ["type" => djs_ml_guide_type(), "prefix" => "guide", "public" => "djs_guides_public_fields", "fields" => "djs_guide_settings_fields"],
+        "media" => ["type" => djs_ml_media_type(), "prefix" => "media", "public" => "djs_media_public_fields", "fields" => "djs_media_settings_fields"],
     ];
 }
 
 // Name des Typs fuer die Verwaltung. Erst ab init aufrufen: Er wird uebersetzt.
 function djs_ml_catalog_label(string $name): string {
-    return $name === "guides" ? __("Guides", DJS_ML_PLUGIN) : __("Errors & Solutions", DJS_ML_PLUGIN);
+    return match ($name) {
+        "guides" => __("Guides", DJS_ML_PLUGIN),
+        "media" => __("Media Library", DJS_ML_PLUGIN),
+        default => __("Errors & Solutions", DJS_ML_PLUGIN),
+    };
 }
 
 // ---------- Felder ----------
@@ -150,7 +160,7 @@ function djs_ml_catalog_refresh_states(int $post_id): void {
     }
 }
 // "Fehler und Loesungen" aendern beim Uebernehmen den Inhalt, dort braucht es mehr (solutions.php).
-foreach (["djs_solution_reverted", "djs_guide_migrated", "djs_guide_reverted"] as $djs_ml_hook) {
+foreach (["djs_solution_reverted", "djs_guide_migrated", "djs_guide_reverted", "djs_media_migrated", "djs_media_reverted"] as $djs_ml_hook) {
     add_action($djs_ml_hook, "djs_ml_catalog_refresh_states");
 }
 unset($djs_ml_hook);
