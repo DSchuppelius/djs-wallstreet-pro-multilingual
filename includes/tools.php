@@ -109,19 +109,15 @@ add_filter("djs_ml_meta_keys", static function ($keys, $type) {
 
 // ---------- Katalog-Index (Post-Types-Plugin) ----------
 
-// Der Index gilt fuer alle Sprachen und wird in der Hauptsprache gebaut - auch wenn der Aufruf,
-// der ihn ausloest, eine andere Sprache traegt.
-add_action("djs_tools_index_before_build", static function (): void {
-    djs_ml_state(["neutral" => djs_ml_state()["neutral"] + 1]);
-});
-add_action("djs_tools_index_after_build", static function (): void {
-    djs_ml_state(["neutral" => max(0, djs_ml_state()["neutral"] - 1)]);
-});
+// In der Hauptsprache gebaut wie die anderen Verzeichnisse (network-index.php)
+add_action("djs_tools_index_before_build", "djs_ml_index_build_start");
+add_action("djs_tools_index_after_build", "djs_ml_index_build_end");
 
 // Sprachfelder eines Tools: [sprache => [title, menu_title, text, keywords, url]]
 add_filter("djs_tools_index_i18n", function ($i18n, $post) {
     $i18n = (array) $i18n;
-    if (!$post instanceof WP_Post) {
+    // Werden Tools nicht (mehr) uebersetzt, fuehrte die Adresse einer Sprache nur zurueck zur Hauptsprache.
+    if (!$post instanceof WP_Post || !djs_ml_is_translated_type($post->post_type)) {
         return $i18n;
     }
     foreach (array_keys(djs_ml_extra_languages()) as $code) {
