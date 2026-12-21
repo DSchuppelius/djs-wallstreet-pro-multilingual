@@ -1,0 +1,8 @@
+# Development files are no business of visitors: Git data, tests and command line scripts. Without this,
+# Apache delivers .git/config and runs the tests. nginx does not read this file: put
+# location ~ /\.git { return 404; }
+# into the server block there.
+<IfModule mod_alias.c>
+    RedirectMatch 404 "/\.git"
+    RedirectMatch 404 "/plugins/[^/]+/(bin|dropin|node_modules|tests|vendor)(/|$)"
+</IfModule>

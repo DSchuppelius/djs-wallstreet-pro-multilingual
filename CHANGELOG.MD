@@ -1,5 +1,10 @@
 ### Versionhistory
 
+#### Version 0.13.1:
+    1. .htaccess: Git data, tests and command line scripts are no longer delivered by Apache (404).
+       Before, .git/config could be read where the plugin is a Git working copy, and the tests
+       could be run by visitors
+
 #### Version 0.13.0:
     1. Media library (content type of DJS-Wallstreet-Pro Post-Types 1.30.0): title, address, summary
        and search terms per language in overview, catalog, evening programme, suggestions and the
