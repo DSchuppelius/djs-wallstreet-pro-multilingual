@@ -1,0 +1,20 @@
+{
+    "name": "dschuppelius/djs-wallstreet-pro-multilingual",
+    "description": "Entwicklungswerkzeuge fuer das Plugin (statische Analyse). Das Plugin selbst braucht kein Composer.",
+    "type": "wordpress-plugin",
+    "license": "GPL-3.0-or-later",
+    "require-dev": {
+        "phpstan/extension-installer": "^1.4",
+        "phpstan/phpstan": "^2.1",
+        "szepeviktor/phpstan-wordpress": "^2.0"
+    },
+    "config": {
+        "allow-plugins": {
+            "phpstan/extension-installer": true
+        },
+        "sort-packages": true
+    },
+    "scripts": {
+        "stan": "phpstan analyse --memory-limit=2G --no-progress"
+    }
+}

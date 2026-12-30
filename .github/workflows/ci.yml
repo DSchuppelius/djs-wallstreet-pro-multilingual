@@ -1,0 +1,81 @@
+# Pruefung bei jedem Push und Pull Request:
+#   - PHP-Syntax aller Dateien und die PHP-Tests (tests/units.php) mit der aeltesten und der
+#     aktuellen unterstuetzten PHP-Version (wie im Theme)
+#   - Statische Analyse (PHPStan, phpstan.neon.dist): Theme und DJS-Plugins liegen dafuer wie in
+#     einer WordPress-Installation nebeneinander (wp-content/themes, wp-content/plugins)
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  php:
+    name: PHP ${{ matrix.php }} Syntax und Tests
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        php: ["8.0", "8.4"]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: wp-content/plugins/djs-wallstreet-pro-multilingual
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ matrix.php }}
+          coverage: none
+      - name: php -l
+        working-directory: wp-content/plugins/djs-wallstreet-pro-multilingual
+        run: |
+          fail=0
+          while IFS= read -r -d '' f; do
+            php -l "$f" > /dev/null || fail=1
+          done < <(git ls-files -z '*.php')
+          exit $fail
+      - name: PHP-Tests
+        working-directory: wp-content/plugins/djs-wallstreet-pro-multilingual
+        run: php tests/units.php
+
+  phpstan:
+    name: Statische Analyse
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: wp-content/plugins/djs-wallstreet-pro-multilingual
+      - uses: actions/checkout@v4
+        with:
+          repository: DSchuppelius/djs-wallstreet-pro-core
+          path: wp-content/plugins/djs-wallstreet-pro-core
+      - uses: actions/checkout@v4
+        with:
+          repository: DSchuppelius/djs-wallstreet-pro-extensions
+          path: wp-content/plugins/djs-wallstreet-pro-extensions
+      - uses: actions/checkout@v4
+        with:
+          repository: DSchuppelius/djs-wallstreet-pro-post-types
+          path: wp-content/plugins/djs-wallstreet-pro-post-types
+      - uses: actions/checkout@v4
+        with:
+          repository: DSchuppelius/djs-wallstreet-pro-angularjs
+          path: wp-content/plugins/djs-wallstreet-pro-angularjs
+      - uses: actions/checkout@v4
+        with:
+          repository: DSchuppelius/djs-wallstreet-pro
+          path: wp-content/themes/djs-wallstreet-pro
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.4"
+          coverage: none
+          tools: composer
+      - name: composer install
+        working-directory: wp-content/plugins/djs-wallstreet-pro-multilingual
+        run: composer install --no-interaction --no-progress
+      - name: PHPStan
+        working-directory: wp-content/plugins/djs-wallstreet-pro-multilingual
+        run: composer stan

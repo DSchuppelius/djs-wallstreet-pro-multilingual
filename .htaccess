@@ -5,4 +5,6 @@
 <IfModule mod_alias.c>
     RedirectMatch 404 "/\.git"
     RedirectMatch 404 "/plugins/[^/]+/(bin|dropin|node_modules|tests|vendor)(/|$)"
+    RedirectMatch 404 "/plugins/[^/]+/composer\.(json|lock)$"
+    RedirectMatch 404 "/plugins/[^/]+/phpstan[^/]*$"
 </IfModule>

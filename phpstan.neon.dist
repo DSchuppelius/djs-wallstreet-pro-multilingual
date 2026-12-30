@@ -1,0 +1,50 @@
+# Statische Analyse des Plugins (composer stan, laeuft auch in der CI).
+#
+# PHPStan liest das Theme und die anderen DJS-Plugins aus den Nachbarordnern, wie sie in einer
+# WordPress-Installation liegen (wp-content/plugins, wp-content/themes). Die CI checkt sie genau so
+# daneben aus. WordPress selbst kommt aus den Stubs (szepeviktor/phpstan-wordpress).
+#
+# phpVersion ist die aelteste unterstuetzte Version ("Requires PHP" des Themes): Neuere Sprachmittel
+# und Funktionen meldet die Analyse als Fehler.
+#
+# phpstan-baseline.neon: Funde von vor der Einfuehrung (30.12.2026). Neue Funde lassen die CI scheitern,
+# die alten koennen nach und nach raus: beheben, dann composer stan -- --generate-baseline
+includes:
+    - phpstan-baseline.neon
+
+parameters:
+    level: 5
+    phpVersion: 80000
+    # Typen aus Doc-Kommentaren gelten nicht als gesichert (wie im Theme): Was WordPress und die
+    # Plugins dort zusagen, stimmt zur Laufzeit nicht immer. Pruefungen dagegen sind gewollt.
+    treatPhpDocTypesAsCertain: false
+    paths:
+        - .
+    excludePaths:
+        analyseAndScan:
+            - vendor/*
+            - assets/*
+            - tests/*
+            - ../*/tests/*
+            - ../*/assets/*
+            - ../*/vendor/* (?)
+            - ../../themes/djs-wallstreet-pro/assets/*
+            - ../../themes/djs-wallstreet-pro/tests/*
+            - ../../themes/djs-wallstreet-pro/vendor/* (?)
+            - ../../themes/djs-wallstreet-pro/node_modules/* (?)
+    scanDirectories:
+        - ../djs-wallstreet-pro-core
+        - ../djs-wallstreet-pro-extensions
+        - ../djs-wallstreet-pro-post-types
+        - ../djs-wallstreet-pro-angularjs
+        - ../../themes/djs-wallstreet-pro
+    bootstrapFiles:
+        - tests/phpstan-bootstrap.php
+    ignoreErrors:
+        # Skripte fuer die Kommandozeile: $argc und $argv setzt PHP dort selbst. Ob PHPStan sie kennt, haengt
+        # an register_argc_argv in der php.ini (reportUnmatched)
+        -
+            identifier: variable.undefined
+            message: '#^Variable \$arg[cv] might not be defined#'
+            path: bin/*
+            reportUnmatched: false
