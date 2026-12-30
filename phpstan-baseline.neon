@@ -1,0 +1,25 @@
+parameters:
+	ignoreErrors:
+		-
+			message: '#^Parameter \#2 \$callback of function array_filter expects \(callable\(string\)\: bool\)\|null, ''strlen'' given\.$#'
+			identifier: argument.type
+			count: 1
+			path: includes/content.php
+
+		-
+			message: '#^Cannot call method get_id\(\) on class\-string\|object\.$#'
+			identifier: method.nonObject
+			count: 1
+			path: includes/sliders.php
+
+		-
+			message: '#^Call to function method_exists\(\) with ''DJS_Solution_Text'' and ''translated'' will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: includes/solutions.php
+
+		-
+			message: '#^If condition is always false\.$#'
+			identifier: if.alwaysFalse
+			count: 1
+			path: includes/translator.php

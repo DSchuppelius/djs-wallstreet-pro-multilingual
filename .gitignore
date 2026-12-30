@@ -1,7 +1,9 @@
 # Ignore IDE folders
-.github/
 .vs/
 
 # Ignore IDE files
 .editorconfig
 .prettierrc
+
+# Composer nur fuer Entwicklungswerkzeuge (PHPStan) - composer.lock bleibt versioniert
+vendor/
