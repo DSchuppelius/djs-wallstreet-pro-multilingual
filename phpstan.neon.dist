@@ -41,8 +41,10 @@ parameters:
     bootstrapFiles:
         - tests/phpstan-bootstrap.php
     ignoreErrors:
-        # Skripte fuer die Kommandozeile: $argc und $argv setzt PHP dort selbst
+        # Skripte fuer die Kommandozeile: $argc und $argv setzt PHP dort selbst. Ob PHPStan sie kennt, haengt
+        # an register_argc_argv in der php.ini (reportUnmatched)
         -
             identifier: variable.undefined
             message: '#^Variable \$arg[cv] might not be defined#'
             path: bin/*
+            reportUnmatched: false
